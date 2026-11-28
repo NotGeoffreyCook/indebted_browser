@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-11-28 (branch `music-tracks`): music tracks
+- Added nine FLOW Music tracks under `assets/music/`: one hub/corridor track plus an explore and a combat track for each brand (GLD, RED, BLU, GRN). Files are named `<brand>_<explore|combat>_<title>.mp3`; `assets/music/README.md` maps each file to its slot. Not wired into the game yet.
+
 ## 2026-11-28: Ed walk cycle
 - Ed now has legs: two black boots on grey exoskeleton shins stride out from under the body along the direction of travel, after OTXO. The stride follows movement, not aim, so strafing and backpedalling read. Cadence comes from distance covered (so GLD sprint and slowdowns change it on their own); feet settle side by side when he stops; legs tuck while airborne and don't stride on teleports. Tunables in `WALK` (stride, cycle length, hip width, foot size).
 
