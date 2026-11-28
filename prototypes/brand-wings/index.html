@@ -262,6 +262,19 @@ kbd{border:2px solid var(--ink);background:#fff;color:var(--ink);padding:0 4px;f
  #ban .bt{font-size:12px;padding:3px 8px}#ban .bs{padding:3px 8px;font-size:11px}
  #sd{padding:3px 10px;font-size:12px}
 }
+/* ===== ORIENTATION (tutorial, 2026-11-28): objective card top-left; HUD pieces appear as their room unlocks them ===== */
+#tut{left:8px;top:8px;width:350px;padding:8px 10px;display:none;font-size:12px;line-height:1.45}
+#tut .tk1{font:700 10px 'Space Mono',monospace;letter-spacing:.08em;opacity:.7}#tut h3{font-size:20px;margin:2px 0 4px}#tut p{margin:0 0 6px}
+#tut ul{list-style:none;margin:0;padding:0}#tut li{margin:3px 0}#tut li.ok{opacity:.5}#tut li.opt:not(.ok){opacity:.8}#tut li small{opacity:.7}
+#tut .nx{margin-top:6px;background:var(--ink);color:#fff;padding:2px 8px;font-weight:700;display:inline-block}
+body.tut #top,body.tut #tick{display:none!important}body.tut #ban{top:auto;bottom:170px}
+body.tut-nogun #bm{display:none!important}body.tut-nocard #cslot{visibility:hidden}body.tut-nocards #br{display:none!important}
+@media (max-height:540px){#tut{width:240px;padding:4px 6px;font-size:10px}#tut h3{font-size:13px}#tut p{display:none}#tut .tk1{font-size:8px}}
+/* ===== FIRST-TIME NOTICES (TipManager, 2026-11-28): Terms & Conditions slips ===== */
+.tc{max-width:560px;border-style:dashed}.tc .kick,.tcs .kick{font:700 10px 'Space Mono',monospace;letter-spacing:.1em;opacity:.7;text-transform:uppercase}
+.tc h1{font-size:26px;margin:4px 0 8px}.tc p,.tcs p{margin:0 0 8px;line-height:1.55}.tc .row2{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px}
+.tcs{border:3px dashed var(--ink);background:#fffdf6;padding:8px 10px;margin:0 0 10px}.tcs h3{font-size:15px;margin:2px 0 4px}
+.fp{max-height:60vh;overflow:auto}.fp .tcs{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -271,7 +284,7 @@ kbd{border:2px solid var(--ink);background:#fff;color:var(--ink);padding:0 4px;f
 <canvas id="map" width="300" height="180"></canvas>
 <div id="bl" class="hud box"><div id="vitals"><canvas id="face" width="32" height="32" hidden></canvas><div id="ins"></div></div></div><div id="bm" class="hud box"><div id="gcol"><canvas id="gunhud" width="760" height="210"></canvas><div id="cslot"><div id="cc" class="card big"></div><i class="rd"></i><span class="rl">SWAPPING CARD · CAN'T FIRE</span></div><div id="gi"></div></div></div><div id="br" class="hud box"><div id="blt"></div></div><button id="dbg" class="hud" type="button" aria-pressed="false">DEBUG · DIRECTOR, EVENTS, MAP, GUN [T]</button><div id="evp" class="hud box"></div><div id="ban" class="hud"></div><div id="tagtip" role="tooltip"></div><div id="bench" hidden><div id="bwrap" class="bwrap" role="dialog" aria-modal="true" aria-labelledby="bnt"></div><div id="bdrag"></div></div>
 <div id="dir" class="hud box"></div>
-<div id="prompt" class="hud box"></div>
+<div id="prompt" class="hud box"></div><div id="tut" class="hud box"></div>
 <div id="wallet" class="hud"><div class="scr"><canvas id="wcv" width="240" height="216"></canvas></div><div class="btns"><i class="dp"></i><span><b></b><b></b></span></div></div>
 <div id="draft" class="hud box"></div>
 <div id="screen"></div>
@@ -740,7 +753,7 @@ const WHELP={GLD:'RMB JUMP',RED:'RMB HOP',GRN:'RMB ON THE BEAT',BLU:'RMB FIRE'};
    and mapped into the world by the wing's direction. The Street exit is off the Entrance's left wall. */
 const RS=800,WT=40,DOORW=160,PAD=300,STEP=RS+WT;
 const HUB={x:3400,y:3400,w:1800,h:800},ENT={x:3900,y:4240,w:800,h:600+PAD},STREET={x:3660,y:4480,w:200,h:200};
-const W=8600,HT=5180,CELL=25,GW=Math.ceil(W/CELL),GH=Math.ceil(HT/CELL);
+const W=8600,HT=6060,CELL=25,GW=Math.ceil(W/CELL),GH=Math.ceil(HT/CELL);
 const WING={BLU:{d:'W',ox:HUB.x-WT,oy:HUB.y+HUB.h/2},RED:{d:'E',ox:HUB.x+HUB.w+WT,oy:HUB.y+HUB.h/2},
  GLD:{d:'N',ox:3800,oy:HUB.y-WT},GRN:{d:'N',ox:4800,oy:HUB.y-WT}};
 const WORDER=['GLD','RED','BLU','GRN'];
@@ -812,6 +825,111 @@ const SEG_ROOMS=ROOMS.map((r,i)=>r.k>=1&&r.k<=3?i:-1).filter(i=>i>=0);
 const CPS=[[4300,4520],[HUB.x+HUB.w/2,HUB.y+HUB.h/2]]; // checkpoints: entrance start, hub, then each wing's R3 and arena entries
 const CP_OF={};for(const b of WORDER){CP_OF[b+3]=CPS.length;CPS.push(wp(b,2*STEP+70,0));CP_OF[b+4]=CPS.length;CPS.push(wp(b,3*STEP+90,0))}
 const TERMINAL=(([x,y])=>({x,y}))(wp('GRN',2*STEP+720,-350));
+/* ================= ORIENTATION (tutorial, branch tutorial-onboarding, 2026-11-28) =================
+   New Customer Onboarding: a linear row of rooms below the store, one concept per room, each exit opening on an action.
+   Design doc: claude/tutorial_onboarding_v1 (project). Built so far: 1 Lobby, 2 Loss Prevention, 3 Showroom, 4 Teller Window.
+   It runs as its own run (newRun({tut:true})): sandbox cash, market frozen, no Director, free deaths, systems unlocked room by room.
+   The build taken in the Showroom becomes the Day 1 gun. Rooms are authored in a local frame (u across 0..TUT_W, v down 0..TUT_H). */
+const TUT_X=240,TUT_Y=5320,TUT_W=700,TUT_H=640,TUT_S=TUT_W+WT,TUT_SAVINGS=1000;
+const TUT_DEF=[
+ {id:'T1',name:'LOBBY',poster:['WELCOME, VALUED CUSTOMER','PLEASE WAIT TO BE ONBOARDED']},
+ {id:'T2',name:'LOSS PREVENTION',poster:['SHRINKAGE IS EVERYONE\'S PROBLEM','THE HAND OF THE MARKET IS FREE. FOR NOW.']},
+ {id:'T3',name:'THE SHOWROOM',poster:['EVERY BUILD SOLD AS A MATCHING SET','MIX PARTS AT THE SERVICE COUNTER (ROOM 8)']},
+ {id:'T4',name:'TELLER WINDOW',poster:['YOUR MONEY. OUR WINDOW.','EVERY ROUND IS A TRANSACTION']},
+ {id:'T5',name:'FIRING RANGE'},{id:'T6',name:'CLAIMS DEPARTMENT'},{id:'T7',name:'PRODUCT DEMO'},{id:'T8',name:'SERVICE COUNTER'},
+ {id:'T9',name:'CARD CENTER'},{id:'T10',name:'TRADING FLOOR'},{id:'T11',name:'FLOOR PLAN'}];
+const TUT_BUILT=4;
+const tutRect=i=>({x:TUT_X+i*TUT_S,y:TUT_Y,w:TUT_W,h:TUT_H});
+const tp_=(i,u,v)=>[TUT_X+i*TUT_S+u,TUT_Y+v];
+for(let i=0;i<TUT_BUILT;i++){RIDX[TUT_DEF[i].id]=ROOMS.length;ROOMS.push({id:TUT_DEF[i].id,tut:i,name:'ORIENTATION '+(i+1)+' // '+TUT_DEF[i].name,rect:tutRect(i),fl:i%2?'#e2ded4':'#d9d5cb'})}
+const TUT_PED=[130,270,410,550]; // Showroom pedestal u positions, in BR order
+const TUT_TURN=[640,320],TUT_TELLER=[350,215],TUT_START=[110,320];
+function tutWorld(){
+ const walls=[],doors=[],gaps=[];const R=(x,y,w,h,k,o)=>{const r=Object.assign({x,y,w,h,k:k||'wall'},o||{});walls.push(r);return r};
+ const x0=TUT_X-WT,x1=TUT_X+TUT_BUILT*TUT_S,y0=TUT_Y-WT,y1=TUT_Y+TUT_H;
+ R(x0,y0,x1-x0+WT,WT);R(x0,y1,x1-x0+WT,WT);R(x0,TUT_Y,WT,TUT_H); // shell: top, bottom, west end
+ for(let i=0;i<TUT_BUILT;i++){const ex=TUT_X+i*TUT_S+TUT_W,dy=TUT_Y+TUT_H/2-DOORW/2; // each room's east wall, with a door to the next
+  R(ex,TUT_Y,WT,TUT_H/2-DOORW/2);R(ex,dy+DOORW,WT,TUT_H/2-DOORW/2);
+  doors.push({x:ex,y:dy,w:WT,h:DOORW,k:'door',b:'TUT',i,open:false});gaps.push({x:ex,y:dy,w:WT,h:DOORW,b:null,exit:i===TUT_BUILT-1})}
+ const L=(i,u,v,w,h,k,o)=>{const[x,y]=tp_(i,u,v);return R(x,y,w,h,k,o)};
+ L(0,290,190,130,260,'shelf'); // Lobby: one heavy display shelf (mass scales with footprint, so it barely moves)
+ L(1,540,560,110,28,'shelf'); // Loss Prevention: merch display by the exit
+ TUT_PED.forEach((u,j)=>L(2,u,250,56,56,'ped',{b:BR[j]})); // Showroom: four pedestals, one complete brand build each
+ L(3,230,120,240,44); // Teller Window: the counter
+ return{walls,vends:[],doors,gaps,belts:[],evs:{},boss:{},spawns:{},panels:[]}}
+function tutMerch(){const m=[];for(const[u,s,b]of[[560,'M','GRN'],[600,'S','RED'],[635,'S','GLD']]){const[x,y]=tp_(1,u,544);m.push({x,y,s,b})}return m}
+function tutInit(){const p=G.p,[sx,sy]=tp_(0,TUT_START[0],TUT_START[1]);
+ G.tut={i:0,flags:{gun:false,card:false,cards:false,market:false},room:TUT_DEF.map(()=>({open:false,t0:0})),moved:0,lx:sx,ly:sy,aimAcc:0,la:0,
+  savings:TUT_SAVINGS,dumKO:0,smashed:0,shoved:false,turn:false,pick:null,pulled:false,cashOut:false,fired0:0,complete:false,log:[]};
+ p.x=sx;p.y=sy;G.cp={x:sx,y:sy};p.cash=0;G.room=RIDX.T1}
+function tutSpawn(){
+ // Loss Prevention dummies: three clusters so neighbour kickback is easy to see. They never move or attack and pay no rebate.
+ for(const[u,v]of[[300,190],[335,225],[295,250],[430,430],[470,455],[590,250]]){const[x,y]=tp_(1,u,v);spawn('fodder',x,y,{dummy:true,b:BR[(u+v)%4],hp:CFG.meleeDmg*2.2,pay:0,born:0,seg:-1})}
+ {const[x,y]=tp_(3,590,470);const t=spawn('target',x,y,{seg:-1,b:'GLD',born:0,hx:x,hy:y,hp:CFG.hp_target||ET.target.hp});t.max=t.hp}}
+const tutLock=k=>!!(G&&G.tut&&!G.tut.flags[k]);
+function tutLog(s){G.tut.log.push([G.t,s])}
+/* ================= FIRST-TIME NOTICES (TipManager, 2026-11-28) =================
+   The game queues a notice the first time a system shows up in a real run; the browser layer decides if it was seen before
+   and shows it when it's safe (see tipPump). Orientation never queues them: it teaches the same things in its rooms. */
+function tipEmit(id){if(!G||G.tut)return;(G.tipQ||(G.tipQ=[])).push(id)}
+const tutNear=(i,u,v,r)=>{const[x,y]=tp_(i,u,v);return hyp(G.p.x-x,G.p.y-y)<r};
+// checklist per room: k, text (input-aware), done, opt (optional twist, never gates)
+function tutChecks(i){const T=G.tut,K=(pad,mk)=>`<kbd>${BTN(pad,mk)}</kbd>`;
+ if(i===0)return[{k:'move',t:'Move '+K('L STICK','WASD'),d:T.moved>260},{k:'aim',t:'Aim '+K('R STICK','MOUSE'),d:T.aimAcc>4},
+  {k:'shove',t:'Give the display shelf a shove '+K('RB','F')+'. It barely moves.',d:T.shoved,opt:true},{k:'turn',t:'Push through the turnstile '+K('X','E'),d:T.turn}];
+ if(i===1)return[{k:'ko',t:'Break 3 dummies with HAND OF THE MARKET '+K('RB','F')+' ('+Math.min(3,T.dumKO)+'/3)',d:T.dumKO>=3},
+  {k:'smash',t:'Smash merch on the display for cash',d:T.smashed>0,opt:true}];
+ if(i===2)return[{k:'pick',t:'Take a build from a pedestal '+K('X','E'),d:!!T.pick},{k:'pull',t:'Pull the trigger '+K('RT','LMB'),d:T.pulled}];
+ if(i===3)return[{k:'cash',t:'Withdraw your Savings at the window '+K('X','E'),d:T.cashOut},{k:'card',t:'Put your card in the reader '+K('X','E'),d:T.flags.card},
+  {k:'fire',t:'Fire a paid round at the target '+K('RT','LMB')+fireHow(),d:G.st.rounds>T.fired0&&T.flags.card}];
+ return[]}
+function tutOpen(i){const T=G.tut;if(T.room[i].open)return;T.room[i].open=true;setDoor('TUT',i,true);tutLog('Room '+(i+1)+' cleared');
+ const d=doorOf('TUT',i);for(let k=0;k<7;k++)pxBurst('sparkle',d.x+d.w/2,d.y+k*d.h/6,T.pick||'GLD');
+ banner(T.pick||'GLD','ROOM ORIENTATION '+(i+1)+' CLEAR // DOOR OPEN',i===TUT_BUILT-1?'That\'s the end of the rooms built so far. Walk through the door to finish.':'Next: '+TUT_DEF[i+1].name+'.')}
+function tutEquip(b){const T=G.tut,g=migrateGun({frame:b,chamber:b,barrel:b,ammo:b,tags:{frame:[''],ammo:[],chamber:['','',''],barrel:['']}});
+ G.gun=g;G.gs={cd:.3,charge:0,cycle:0,burst:0,lastFire:-9,strip:0,fanCool:0};G.p.ammo=b;T.flags.gun=true;
+ if(T.pick!==b)tutLog('Took the '+b+' build');T.pick=b;float(G.p.x,G.p.y-40,b+' BUILD EQUIPPED',BRAND[b].col)}
+function tutUse(){const T=G.tut,p=G.p,i=T.i;
+ if(i===0&&tutNear(0,TUT_TURN[0],TUT_TURN[1],80)){const c=tutChecks(0);if(c.every(q=>q.opt||q.k==='turn'||q.d)){T.turn=true;return true}float(p.x,p.y-30,'TURNSTILE LOCKED // FINISH THE CHECKLIST','#e5332a');return true}
+ if(i===2)for(let j=0;j<4;j++)if(tutNear(2,TUT_PED[j]+28,278,74)){tutEquip(BR[j]);return true}
+ if(i===3&&tutNear(3,TUT_TELLER[0],TUT_TELLER[1],90)){
+  if(!T.cashOut){T.cashOut=true;addCash(T.savings);float(p.x,p.y-40,'WITHDRAWN +'+$$(T.savings)+' // SAVINGS $0.00','#2baa4a');T.savings=0;tutLog('Withdrew Savings to cash');return true}
+  if(!T.flags.card){if(!T.flags.gun){float(p.x,p.y-30,'NO GUN, NO READER // SEE THE SHOWROOM','#e5332a');return true}
+   T.flags.card=true;const k=Math.max(0,G.cards.findIndex(c=>c.b===G.gun.frame));p.sel=k;G.cards[k].light=.8;T.fired0=G.st.rounds;
+   float(p.x,p.y-40,'CARD ON FILE // APPROVED','#2baa4a');tutLog('Card '+G.cards[k].b+' in the reader');return true}}
+ return false}
+// trigger pulls before the Teller Window: no gun = nothing; gun but no card = the red light and a DECLINED receipt
+function tutFire(){const T=G.tut;if(T.flags.gun&&T.flags.card)return false;G.gs.cd=.3;G.gs.charge=0;return true}
+function tutPull(){const T=G.tut,g=G.gun;if(!T.flags.gun||T.flags.card||(T.declT||0)>G.t)return;T.declT=G.t+.5;T.pulled=true;
+ sfxDecline(g,g.frame);float(G.p.x,G.p.y-30,'DECLINED // NO CARD ON FILE','#e5332a');G.rc.push({t:G.t,dec:true,c:g.frame});if(G.rc.length>6)G.rc.shift()}
+const fireHow=()=>G.gun.frame==='BLU'?' (hold, then release)':G.gun.frame==='GRN'?' (hold)':'';
+function tutStep(dt){const T=G.tut,p=G.p;
+ T.moved+=Math.min(40,hyp(p.x-T.lx,p.y-T.ly));T.lx=p.x;T.ly=p.y;
+ const a=Math.atan2(p.aimy,p.aimx);let da=Math.abs(a-T.la);if(da>Math.PI)da=Math.PI*2-da;T.aimAcc+=da;T.la=a;
+ if(!T.shoved)for(const r of G.shelves)if(r.hx<TUT_X+TUT_W&&hyp(r.x-r.hx,r.y-r.hy)>1.5){T.shoved=true;break}
+ T.dumKO=6-G.en.filter(e=>e.dummy&&!e.dead).length;
+ const ri=ROOMS[G.room]&&ROOMS[G.room].tut;if(ri!=null&&ri!==T.i&&ri>T.i){T.i=ri;T.room[ri].t0=G.t;const[x,y]=tp_(ri,70,TUT_H/2);G.cp={x,y};tutLog('Entered '+TUT_DEF[ri].name)}
+ for(let i=0;i<TUT_BUILT;i++){if(T.room[i].open)continue;const c=tutChecks(i);if(c.length&&c.every(q=>q.opt||q.d))tutOpen(i)}
+ if(T.room[TUT_BUILT-1].open&&p.x>TUT_X+TUT_BUILT*TUT_S-WT+p.r+4){T.complete=true;tutLog('Orientation part 1 complete');end('tut')}}
+// skip from the pause menu: finish the current room's required steps for the player (Showroom picks the GLD build if none was taken)
+function tutSkip(){const T=G.tut,i=T.i;if(i===0){T.moved=999;T.aimAcc=99;T.turn=true}
+ if(i===1)for(const e of G.en)if(e.dummy)e.dead=true;
+ if(i===2){if(!T.pick)tutEquip('GLD');T.pulled=true}
+ if(i===3){if(!T.flags.gun)tutEquip('GLD');if(!T.cashOut){T.cashOut=true;addCash(T.savings);T.savings=0}if(!T.flags.card){T.flags.card=true;G.p.sel=Math.max(0,G.cards.findIndex(c=>c.b===G.gun.frame))}T.fired0=-1}
+ tutLog('Skipped '+TUT_DEF[i].name);tutStep(0)}
+function tutPrompt(){const T=G.tut,i=T.i,E=`<kbd>${BTN('X','E')}</kbd>`;
+ if(i===0&&tutNear(0,TUT_TURN[0],TUT_TURN[1],80))return E+' PUSH THROUGH THE TURNSTILE';
+ if(i===2)for(let j=0;j<4;j++)if(tutNear(2,TUT_PED[j]+28,278,74)){const b=BR[j];return`${E} TAKE THE ${b} BUILD &nbsp;//&nbsp; ${PARTS.frame[b].name} · ${PARTS.chamber[b].name} · ${PARTS.barrel[b].name} · ${PARTS.ammo[b].name}${T.pick===b?' (EQUIPPED)':''}`}
+ if(i===3&&tutNear(3,TUT_TELLER[0],TUT_TELLER[1],90))return!T.cashOut?E+' WITHDRAW '+$$(T.savings)+' FROM SAVINGS TO CASH':!T.flags.card?E+' PUT YOUR '+(G.gun.frame)+' CARD IN THE READER':'CARD ON FILE // EVERY ROUND BILLS THIS CARD';
+ return''}
+// one-line explainer per room, shown under the checklist
+const TUT_TEACH=[
+ 'Ed starts with nothing but the gloves. Look around, get your footing, then head for the turnstile.',
+ 'HAND OF THE MARKET costs nothing. Hits shove whoever is standing next to the target. Smashing merchandise pays out in cash.',
+ 'Each pedestal is one brand\'s complete build: frame, chamber, barrel and ammo. You can swap at any pedestal. The one you leave with is your Day 1 gun.',
+ 'Cash is your BANK: it pays heal bills and APR. Savings only comes out at the start of a day. Ammo bills the card in the reader, and the light by the card says APPROVED (green) or DECLINED (red).'];
+function tutHTML(){const T=G.tut,i=T.i,D=TUT_DEF[i],c=tutChecks(i);
+ return`<div class="tk1">ORIENTATION · ROOM ${i+1} OF ${TUT_DEF.length}</div><h3>${D.name}</h3><p>${TUT_TEACH[i]||''}</p><ul>${c.map(q=>`<li class="${q.d?'ok':''} ${q.opt?'opt':''}">${q.d?'✓':q.opt?'◇':'□'} ${q.t}${q.opt?' <small>(optional)</small>':''}</li>`).join('')}</ul>${T.room[i].open?'<div class="nx">DOOR OPEN → '+(i+1<TUT_BUILT?TUT_DEF[i+1].name:'FINISH')+'</div>':''}`}
 /* ================= FLOOR MOSAICS (branch floor-mosaics, 2026-11-25) =================
    Every floor tile is a rented ad. Colour follows location: the Entrance and Hub are public newsprint black and white;
    a brand wing uses only that brand's tone-board 950-600 (600 ink on 950/900 vinyl), so 500 stays reserved for things
@@ -1014,13 +1132,14 @@ function newRun(opts){
    {b:'BLU',dir:-1,type:'pickup',txt:'ZAP PROTOTYPE "MISPLACED" // FOUNDER UNAVAILABLE FOR COMMENT'},
    {b:'GRN',dir:-1,type:'marked',txt:'GROWTH AUDIT FILED FROM STORE TERMINAL // TASK FORCE FORMED'}]};
  for(const b of BR)G.mk[b]={w:BRAND[b].base,prev:BRAND[b].base,vol:BRAND[b].vol,mom:0,liq:BRAND[b].liq,bull:false,bear:false,floor:0,skip:false,hist:[BRAND[b].base]};
- G.world=buildWorld();G.merch=buildMerch(rng);
- {const a=G.world.evs.GLD,c=G.world.evs.BLU;G.merch.push({x:a[0],y:a[1],s:'M',b:'GLD',ev:G.events[0]},{x:c[0],y:c[1],s:'M',b:'BLU',ev:G.events[2]})}
+ G.world=opts.tut?tutWorld():buildWorld();G.merch=opts.tut?tutMerch():buildMerch(rng);
+ if(!opts.tut){const a=G.world.evs.GLD,c=G.world.evs.BLU;G.merch.push({x:a[0],y:a[1],s:'M',b:'GLD',ev:G.events[0]},{x:c[0],y:c[1],s:'M',b:'BLU',ev:G.events[2]})}
  G.shelves=G.world.walls.filter(r=>r.k==='shelf');for(const r of G.shelves){r.hx=r.x;r.hy=r.y;r.vx=r.vy=r.rat=0;r.m=CFG.shelfMass*r.w*r.h/2500}
  for(const it of G.merch){let b=null,bd=30;for(const r of G.shelves){const d=rectDist(it.x,it.y,r);if(d<bd){bd=d;b=r}}it.sh=b}
  G.shelfMoved=0;G.bakeT=0;
+ if(opts.tut)tutInit();
  rebuildSolids();G.flow=bfs(G.p.x,G.p.y);
- spawnTargets();
+ if(opts.tut)tutSpawn();else spawnTargets();
  return G;
 }
 function mkSeg(){return{entered:false,cleared:false,tEnter:0,tClear:0,mods:[],wave:0,killed:0,clearT:0}}
@@ -1045,7 +1164,7 @@ function maxed(c){return!!c&&bar(c)>=.999}
 function pk(id){return G.perks[id]||0}
 
 /* ================= MARKET ================= */
-function nudge(b,d){const m=G.mk[b];if(m.floor>0)return;m.w=clamp(m.w+d,.01,1);m.skip=true;thresholds(b)}
+function nudge(b,d){const m=G.mk[b];if(m.floor>0||tutLock('market'))return;m.w=clamp(m.w+d,.01,1);m.skip=true;thresholds(b)}
 function thresholds(b){const m=G.mk[b];
  if(!m.bull&&m.w>.75){m.bull=true;m.w=clamp(m.w+CFG.thrSpike,.01,1);m.mom=2;head(b,pick(HL[b].BULL));couple(b,'bull');banner(b,b+' BULL // ABOVE 75%',effectLine(b,1)+' Partners of '+b+' get a lift; rivals dip.')}else if(m.bull&&m.w<.70)m.bull=false;
  if(!m.bear&&m.w<.25){m.bear=true;m.w=clamp(m.w-CFG.thrSpike,.01,1);m.mom=-2;head(b,pick(HL[b].BEAR));couple(b,'bear');banner(b,b+' BEAR // BELOW 25%',effectLine(b,-1)+' Rivals of '+b+' gain; partners dip.')}else if(m.bear&&m.w>.30)m.bear=false;
@@ -1114,7 +1233,7 @@ function draftBanish(i){const d=G.draft;if(!d||!d.offers[i])return false;const q
 
 /* ================= PLAYER ACTIONS ================= */
 function addCash(a,tag){const p=G.p;p.cash+=a;if(p.sd&&p.cash>=0){p.sd=false;float(p.x,p.y-44,'SOLVENT','#2baa4a')}}
-function debit(a){const p=G.p;p.cash-=a;if(p.cash<0&&!p.sd){p.sd=true;if(!p.lastBill)p.lastBill=a}}
+function debit(a){const p=G.p;p.cash-=a;if(p.cash<0&&!p.sd){p.sd=true;tipEmit('sd');if(!p.lastBill)p.lastBill=a}}
 function charge(card,amt){if(card.bal+amt>capOwe(card)+1e-9){card.light=-.5;return false}card.bal+=amt;card.light=.15;spent(amt);gainXp(card,amt);vcCheck(card);return true}
 function abilityCharge(card,amt){if(card.bal+amt<=capOwe(card)+1e-9){card.bal+=amt;card.light=.15;spent(amt);gainXp(card,amt);vcCheck(card)}else{debit(amt);spent(amt);card.light=-.3}}
 function roundPrice(b){return G.mk[b].w*CFG.pricePerWorth*CFG.ammoMarkup*(1-.08*pk('bulk'))}
@@ -1253,12 +1372,12 @@ function updSidearm(dt){const gs=G.gs,p=G.p;if(!CFG.chTrig||G.gun.chamber!=='BLU
  try{sgs.cd=0;fireGun(sg.frame==='BLU'?5:1,1)}finally{G.gun=sv.gun;G.gs=sv.gs;p.ammo=sv.ammo;p.aimx=sv.ax;p.aimy=sv.ay;p.rx=sv.rx;p.ry=sv.ry}
  const last=G.rc[G.rc.length-1];if(last&&last!==n0&&last.dec){gs.sideOn=false;float(p.x,p.y-40,'SIDEARM OFF · DECLINED','#e5332a')}
  gs.sideCd=FRAME_CFG[sg.frame].rate*CFG.sideRate*(sg.frame==='BLU'?3:1)}
-function chLabel(){if(!CFG.chTrig||!G.gs.init)return null;const g=G.gun,gs=G.gs;
+function chLabel(){if(!CFG.chTrig||!G.gs.init||tutLock('card'))return null;const g=G.gun,gs=G.gs;
  if(g.chamber==='GLD')return[BTN('LT','RMB')+' · CH '+((gs.cycle||0)+1)+' '+G.p.ammo,BRAND[G.p.ammo].col];
  if(g.chamber==='RED'){const base=FRAME_CFG[g.frame].count+pk('bundle');return[BTN('LT','RMB')+' · BLAST '+(base+gs.blast)+'/'+Math.max(base,CFG.blastMax),BRAND.RED.col]}
  if(g.chamber==='BLU')return[BTN('LT','RMB')+' · SIDEARM '+(gs.sideOn?'ON':'OFF'),gs.sideOn?BRAND.BLU.col:'#777'];
  return[G.bt>0?'BULLET TIME':gs.btCd>0?BTN('LT','RMB')+' · '+Math.ceil(gs.btCd)+'s':BTN('LT','RMB')+' · BULLET TIME',G.bt>0||gs.btCd<=0?BRAND.GRN.col:'#777']}
-function fireGun(chargeMult,level){const p=G.p,g=G.gun,gs=G.gs,cfg=FRAME_CFG[g.frame],bar=PARTS.barrel[g.barrel],m=G.mk[p.ammo],card=G.cards[p.sel];
+function fireGun(chargeMult,level){if(G.tut&&tutFire())return;const p=G.p,g=G.gun,gs=G.gs,cfg=FRAME_CFG[g.frame],bar=PARTS.barrel[g.barrel],m=G.mk[p.ammo],card=G.cards[p.sel];
  if(m.liq<=0||m.floor>0){gs.cd=.5;float(p.x,p.y-26,p.ammo+' OUT OF STOCK','#e5332a');return}
  const R=buildRound(g,gs,p.ammo,chargeMult,true),M=R.mods,price=roundPrice(p.ammo)+R.tagCost,rounds=Math.min(Math.max(cfg.count+pk('bundle'),CFG.blastMax),cfg.count+pk('bundle')+(CFG.chTrig&&g.chamber==='RED'&&gs.blast||0)),fan=rounds>cfg.count+pk('bundle'),fd=frameDamage(chargeMult>1,level),a0=Math.atan2(p.aimy,p.aimx);
  let fired=0;const pull=++G.pullN;
@@ -1283,7 +1402,7 @@ function updTrigger(dt,edge){const gs=G.gs,f=G.gun.frame;gs.cd-=dt;if(G.p.swapT>
  else if(edge&&gs.cd<=0)fireGun(1,0)}
 function solidAt(x,y,ign){for(const r of G.solids)if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h&&!ign.includes(r))return r;return null}
 function itemVal(it){return(it.pl?CFG.plateValue:CFG[SIZE[it.s].k])*G.mk[it.b].w}
-function smash(it){const v=itemVal(it);G.st.smash$+=v;dropCash(it.x,it.y,v);pxBurst('chips',it.x,it.y,it.b);pxBurst('coins',it.x,it.y,'GRN',{n:5})}
+function smash(it){if(G.tut)G.tut.smashed++;const v=itemVal(it);G.st.smash$+=v;dropCash(it.x,it.y,v);pxBurst('chips',it.x,it.y,it.b);pxBurst('coins',it.x,it.y,'GRN',{n:5})}
 function itemMax(it){return it.pl?CFG.hpS*.5:CFG['hp'+it.s]}
 // shots that reach a product chip its health; at zero it breaks and drops its value
 function hitMerch(s){for(let i=0;i<G.merch.length;i++){const it=G.merch[i];if(s.ign.includes(it)||hyp(it.x-s.x,it.y-s.y)>SIZE[it.s].r+3)continue;
@@ -1452,7 +1571,7 @@ function grnFlankSpot(e,side){const p=G.p,A=Math.atan2(p.aimy,p.aimx),d0=clamp(h
   const o={x,y,r:e.r};collide(o);if(hyp(o.x-x,o.y-y)>2)continue;
   const sc=(los(x,y,p.x,p.y)?0:120)+(s===side?60:0)-Math.abs(off-90)*.8-hyp(x-e.x,y-e.y)*.08;if(sc>bs){bs=sc;best=[x,y]}}
  return best}
-function react(e,trig,s){if(!CFG.reactOn||e.dead||e.boss||e.born>0)return;
+function react(e,trig,s){if(!CFG.reactOn||e.dead||e.boss||e.born>0||e.dummy)return;
  if(trig==='hit'&&e.adrT>G.t&&e.adr>0)addAdr(e); // Adrenaline: every hit after the first is fuel, and refreshes the timer
  if((e.reactT||0)>G.t)return;if(e.type==='flanker'&&(e.st==='charge'||e.st==='tele'))return;
  const w=reactWeights(e,trig);if(!w)return;let tot=0;for(const k in w)tot+=w[k];if(tot<=0)return;
@@ -1517,9 +1636,9 @@ function kill(e,src){if(e.type==='target'){e.hp=e.max;e.down=G.t+.6;pxBurst('kil
  if(e.boss){const o=G.en.find(x=>x.boss&&!x.dead);if(o){o.spd*=1.3;o.rage=true;head('GRN','ONE BOXY BRO DOWN // SURVIVING BROTHER "RESTRUCTURING"')}else bossDown(e.wing||G.fight)}
 }
 function hurtPlayer(d,from){const p=G.p;if(p.inv>0||p.air>0||G.over)return;if(from&&from.x!=null)p.hitA=Math.atan2(from.y-p.y,from.x-p.x);d*=G.dir.dmgMul;if(p.sd)p.hp=0;else p.hp-=d;p.lastHit=G.t;G.st.dmg+=d;G.fx.push({k:'hit',t:.15});if(p.hp<=0)zeroHP()}
-function zeroHP(){const p=G.p,bill=G.mk[p.prov].w*p.max*CFG.medMult*(1-.15*pk('copay'));
+function zeroHP(){if(G.tut){const p=G.p;p.hp=p.max;p.inv=2;p.sd=false;p.x=G.cp.x;p.y=G.cp.y;G.eshots.length=0;float(p.x,p.y-30,'ORIENTATION // NO CHARGE','#2baa4a');return}const p=G.p,bill=G.mk[p.prov].w*p.max*CFG.medMult*(1-.15*pk('copay'));
  if(p.cash>=bill){p.cash-=bill;G.st.heal$+=bill;spent(bill);G.st.deaths++;p.medT=G.t;p.lastMed=bill;p.hp=p.max;p.recov=0;p.inv=2;p.x=G.cp.x;p.y=G.cp.y;p.hold=null;G.eshots.length=0;
-  float(p.x,p.y-30,'MEDICAL BILL -'+$$(bill),'#e5332a');dlog('Player down: Medical Bill '+$$(bill)+', checkpoint respawn');
+  float(p.x,p.y-30,'MEDICAL BILL -'+$$(bill),'#e5332a');tipEmit('zero');dlog('Player down: Medical Bill '+$$(bill)+', checkpoint respawn');
   if(G.fight)startBoss(G.fight)}
  else{p.hp=0;end('dead',bill)}}
 function punch(){const p=G.p;p.meleeCd=.4;
@@ -1542,9 +1661,9 @@ function buyVend(v){const p=G.p;if(v.stock<=0){float(p.x,p.y-26,'SOLD OUT','#e53
  else{p.buff=CFG.buffDur;float(p.x,p.y-26,'OVERTIME: +40% FIRE RATE',BRAND[v.b].col)}}
 function bagUsed(){return G.p.bag.reduce((s,i)=>s+SIZE[i.s].slots,0)}
 // each wing's pay gate stands at the R2 -> R3 door; the PayWindow starts when you walk up to it
-function gateZone(){const p=G.p;for(const b of WORDER){if(G.gates[b].open)continue;const d=doorOf(b,2);if(rectDist(p.x,p.y,d)<120&&roomOf(p.x,p.y)===RIDX[b+2])return b}return null}
+function gateZone(){if(G.tut)return null;const p=G.p;for(const b of WORDER){if(G.gates[b].open)continue;const d=doorOf(b,2);if(rectDist(p.x,p.y,d)<120&&roomOf(p.x,p.y)===RIDX[b+2])return b}return null}
 function gateFee(){return CFG.gateFee*(G.dir.tier===3?1.5:1)}
-function use(){const p=G.p,gb=gateZone();
+function use(){if(G.tut&&tutUse())return;const p=G.p,gb=gateZone();
  if(gb){const fee=gateFee();if(p.cash>=fee){p.cash-=fee;spent(fee);G.dir.pool+=fee;G.gates[gb].paid=true;openGate(gb);
    if(G.dir.ap==='Kill'){G.dir.dmgMul*=1.15;dlog('Fee paid '+$$(fee)+' -> BossUpgradePool. Free upgrade (Kill): enemy damage +15%')}else{G.dir.payMul*=.85;dlog('Fee paid '+$$(fee)+' -> BossUpgradePool. Free upgrade (Drain): kill payouts -15%')}}
   else float(p.x,p.y-26,'INSUFFICIENT FUNDS','#e5332a');return}
@@ -1708,6 +1827,7 @@ function seek(e){const p=G.p;if(e.see){const d=hyp(p.x-e.x,p.y-e.y)||1;return[(p
 function eshot(e,ang,spd,dmg){G.eshots.push({x:e.x,y:e.y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,dmg,life:2.4,b:e.b})}
 function updEnemy(e,dt){const p=G.p,dx=p.x-e.x,dy=p.y-e.y,d=hyp(dx,dy)||1;
  e.vis=los(e.x,e.y,p.x,p.y);e.see=e.vis&&d<760;
+ if(e.dummy){if(e.flash>0)e.flash-=dt;return}
  if(e.flash>0)e.flash-=dt;if(e.born>0){e.born-=dt;return}
  if(e.stun>0){e.stun-=dt;return}
  if(e.roll){const r=e.roll;r.t-=dt;e.x+=r.vx*dt;e.y+=r.vy*dt;collide(e);e.rot=(e.rot||0)+r.spin*dt;if(r.t<=0){e.roll=null;if(r.dive)e.getup=.3}return}
@@ -1809,8 +1929,8 @@ function onRoom(k){if(k<0)return;G.room=k;const D=G.dir,s=G.seg[k],r=ROOMS[k];
 function step(dt){if(!G||G.over||G.draft)return;G.t+=dt;const p=G.p,P=IN.pressed;if(!G.gs.init)chInit();
  const rdt=dt;if(G.bt>0)G.bt-=rdt;if(G.gs.btCd>0)G.gs.btCd-=rdt;const wdt=G.bt>0?dt*CFG.btScale:dt;
  // timers
- G.tickT-=dt;if(G.tickT<=0){G.tickT+=CFG.tickSec;marketTick()}
- G.aprT-=dt;if(G.aprT<=0){G.aprT+=CFG.aprSec;let f=0;const apr=Math.max(0,CFG.aprPct-pk('indulge'));for(const c of G.cards)f+=c.bal*apr/100;if(f>0){debit(f);G.st.apr$+=f;spent(f);float(p.x,p.y-40,'APR -'+$$(f),'#e5332a')}}
+ G.tickT-=dt;if(G.tickT<=0){G.tickT+=CFG.tickSec;if(!tutLock('market'))marketTick()}
+ G.aprT-=dt;if(G.aprT<=0){G.aprT+=CFG.aprSec;let f=0;const apr=Math.max(0,CFG.aprPct-pk('indulge'));if(!tutLock('cards'))for(const c of G.cards)f+=c.bal*apr/100;if(f>0){debit(f);G.st.apr$+=f;spent(f);float(p.x,p.y-40,'APR -'+$$(f),'#e5332a')}}
  const c=G.combo;if(c.n>0){c.t-=dt;if(c.t<=0){if(c.tier>0)nudge(p.ammo,-.05);c.n=0;c.tier=-1}}
  while(G.spend.length&&G.t-G.spend[0][0]>30)G.spend.shift();while(G.kills.length&&G.t-G.kills[0]>60)G.kills.shift();
  for(const cd of G.cards){if(cd.light>0)cd.light=Math.max(0,cd.light-dt);else if(cd.light<0)cd.light=Math.min(0,cd.light+dt)}
@@ -1818,14 +1938,14 @@ function step(dt){if(!G||G.over||G.draft)return;G.t+=dt;const p=G.p,P=IN.pressed
  let ax=IN.mx-p.x,ay=IN.my-p.y;const al=hyp(ax,ay);if(al>1){p.aimx=ax/al;p.aimy=ay/al}
  // input edges
  let want=-1;for(let i=0;i<4;i++)if(P.has('sel'+i)&&G.cards[i])want=i;if(P.has('cycle'))want=(p.sel+1)%G.cards.length;
- if(want>=0&&want!==p.sel){if(G.wallet)float(p.x,p.y-26,'CARD IS IN THE WALLET','#0d0d0d');else{p.swapFrom=p.sel;p.sel=want;p.swapT=CFG.swapTime}}
- const edge=P.has('fire1');
- if(P.has('wallet'))toggleWallet();
+ if(want>=0&&want!==p.sel&&!tutLock('cards')){if(G.wallet)float(p.x,p.y-26,'CARD IS IN THE WALLET','#0d0d0d');else{p.swapFrom=p.sel;p.sel=want;p.swapT=CFG.swapTime}}
+ const edge=P.has('fire1');if(G.tut&&edge)tutPull();
+ if(P.has('wallet')&&!tutLock('cards'))toggleWallet();
  if(G.wallet){const w=G.wallet; // RMB is the WALLET's one key (the chamber trigger is off while it's up). LMB still fires. Card abilities are paused while the card is in it.
   if(P.has('wA'))w.game.a();if(G.wallet&&P.has('wAUp')&&w.game.aUp)w.game.aUp();
   if(G.wallet){w.flash-=dt;w.msgT-=dt;w.game.update(dt)}}
- else{if(P.has('dash'))dash();if(P.has('hop'))hop();if(P.has('zap'))zap();if(P.has('sprint'))p.sprint=!p.sprint;if(P.has('use'))use();if(P.has('punch')&&p.meleeCd<=0)punch()}
- updTrigger(dt,edge);if(P.has('chtrig')&&!G.wallet)chamberTrigger();updSidearm(dt);
+ else{const cl=tutLock('cards');if(!cl){if(P.has('dash'))dash();if(P.has('hop'))hop();if(P.has('zap'))zap();if(P.has('sprint'))p.sprint=!p.sprint}if(P.has('use'))use();if(P.has('punch')&&p.meleeCd<=0)punch()}
+ updTrigger(dt,edge);if(P.has('chtrig')&&!G.wallet&&!tutLock('card'))chamberTrigger();updSidearm(dt);
  P.clear();
  if(G.p.swapT>0)G.p.swapT-=dt;
  G.whT-=dt;if(G.whT<=0){G.whT=.5;for(const b of BR){const a=G.wh[b];a.push(G.mk[b].w);if(a.length>121)a.shift()}}
@@ -1838,7 +1958,8 @@ function step(dt){if(!G||G.over||G.draft)return;G.t+=dt;const p=G.p,P=IN.pressed
  {const rv=hyp(p.rx||0,p.ry||0),grip=1/(1+rv/CFG.recoilGrip);p.x+=(mvx*sp*grip+(p.rx||0))*dt;p.y+=(mvy*sp*grip+(p.ry||0))*dt;const k=Math.exp(-CFG.recoilDecay*dt);p.rx=(p.rx||0)*k;p.ry=(p.ry||0)*k}collide(p,p.air>0);
  // rooms, doors, gate
  const rm=roomOf(p.x,p.y);if(rm!==G.room)onRoom(rm);if(G.over)return;
- {const gb=gateZone();if(gb&&!G.gates[gb].started){G.gates[gb].started=true;dlog('PayWindow opened at the '+gb+' gate ('+CFG.gateWindow+'s, fee '+$$(gateFee())+')')}}
+ if(G.tut){tutStep(dt);if(G.over)return}
+ {const gb=gateZone();if(gb&&!G.gates[gb].started){G.gates[gb].started=true;tipEmit('gate');dlog('PayWindow opened at the '+gb+' gate ('+CFG.gateWindow+'s, fee '+$$(gateFee())+')')}}
  for(const b of WORDER){const g=G.gates[b];if(g.started&&!g.open){g.t-=dt;if(g.t<=0){openGate(b);dlog(b+' PayWindow expired: gate opens, no fee, no upgrade')}}}
  for(const k of SEG_ROOMS){const s=G.seg[k];if(!s.entered||s.cleared)continue;const left=G.en.filter(e=>!e.dead&&e.scripted&&e.seg===k).length,r=ROOMS[k],nw=segWaves(k).length;
   if(s.wave<nw){if(left<=2){spawnWave(k);dlog(r.b+' '+r.k+' wave '+s.wave+' of '+nw)}}
@@ -1907,7 +2028,7 @@ function toggleDir(){showDir=!showDir;el('dir').style.display=showDir?'block':'n
 const KM={Space:'dash',ShiftLeft:'sprint',ShiftRight:'sprint',KeyE:'use',KeyF:'punch',KeyR:'wallet',KeyQ:'cycle',KeyC:'hop',Tab:'zap',Digit1:'sel0',Digit2:'sel1',Digit3:'sel2',Digit4:'sel3'};
 const draftOk=()=>performance.now()-(drawDraft.t0||0)>350;
 {const b=el('dbg');if(b)b.onclick=e=>{toggleDir();b.blur()}}
-addEventListener('keydown',e=>{if(BN.open){if(e.code==='Escape'){e.preventDefault();closeBench()}return}if(e.target.tagName==='INPUT')return;if(['Space','Tab'].includes(e.code))e.preventDefault();if(e.repeat)return;keys.add(e.code);
+addEventListener('keydown',e=>{if(BN.open){if(e.code==='Escape'){e.preventDefault();closeBench()}return}if(scr.dataset.tip==='1'&&['Enter','Space','KeyE'].includes(e.code)){e.preventDefault();const b=el('tipok');if(b)b.click();return}if(e.target.tagName==='INPUT')return;if(['Space','Tab'].includes(e.code))e.preventDefault();if(e.repeat)return;keys.add(e.code);
  if(e.code==='KeyP'||e.code==='Escape'){if(G&&!G.over){if(paused)resume();else pause()}return}
  if(e.code==='KeyT')toggleDir()
  if(G&&G.draft&&!paused){if(draftOk()){const i=['Digit1','Digit2','Digit3'].indexOf(e.code);if(i>=0)draftPick(i);else if(e.code==='KeyR')draftReroll()}return}
@@ -1954,7 +2075,7 @@ function padPoll(){const g=padGet();if(!g){if(GP.fire){IN.fire=false;GP.fire=fal
 addEventListener('gamepadconnected',e=>{if(e.gamepad.mapping!=='standard')console.warn('Gamepad without standard mapping:',e.gamepad.id)});
 cv.addEventListener('mousemove',()=>{if(GP.on){GP.on=false;document.body.classList.remove('pad')}});
 
-function frame(ts){requestAnimationFrame(frame);const now=ts/1000,dt=Math.min(1/30,now-(frame.l||now));frame.l=now;padPoll();
+function frame(ts){requestAnimationFrame(frame);const now=ts/1000,dt=Math.min(1/30,now-(frame.l||now));frame.l=now;padPoll();tipPump();
  if(G&&!paused&&!G.over){IN.ax=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);IN.ay=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);
   if(GP.on&&GP.L&&GP.L[2]>0&&!IN.ax&&!IN.ay){IN.ax=GP.L[0];IN.ay=GP.L[1]}
   if(GP.on){IN.mx=G.p.x+GP.ax*180;IN.my=G.p.y+GP.ay*180}else{IN.mx=msx/SC+camX;IN.my=msy/SC+camY}let sd=dt;if(G.hitstop>0){G.hitstop-=dt;sd=dt*.12}step(sd)}
@@ -2012,7 +2133,7 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
  const ge=G.events[3];cx.fillStyle=ge.fired?'#777':BRAND.GRN.col;cx.strokeStyle='#0d0d0d';cx.lineWidth=3;cx.fillRect(TERMINAL.x-18,TERMINAL.y-34,36,26);cx.strokeRect(TERMINAL.x-18,TERMINAL.y-34,36,26);
  // solids
  const warn=G.panelT<CFG.panelWarn&&Math.floor(G.t*8)%2===0;
- for(const r of G.world.walls){if(r.x>camX+vw||r.x+r.w<camX||r.y>camY+vh||r.y+r.h<camY)continue;if(r.k==='wall'){cx.fillStyle='#0d0d0d';cx.fillRect(r.x,r.y,r.w,r.h);if(mosOn){cx.strokeStyle='#5d5a55';cx.lineWidth=2;cx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2)}}
+ for(const r of G.world.walls){if(r.x>camX+vw||r.x+r.w<camX||r.y>camY+vh||r.y+r.h<camY)continue;if(r.k==='ped')continue;if(r.k==='wall'){cx.fillStyle='#0d0d0d';cx.fillRect(r.x,r.y,r.w,r.h);if(mosOn){cx.strokeStyle='#5d5a55';cx.lineWidth=2;cx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2)}}
   else if(r.k==='pit'){cx.fillStyle='#0d0d0d';cx.fillRect(r.x,r.y,r.w,r.h);cx.strokeStyle=BRAND[r.b].col;cx.lineWidth=4;cx.setLineDash([12,8]);cx.strokeRect(r.x+8,r.y+8,r.w-16,r.h-16);cx.setLineDash([])}
   else if(r.k==='panel'){if(r.off){cx.strokeStyle=warn?BRAND[r.b].acc:mosOn?'rgba(236,232,223,.4)':'rgba(13,13,13,.25)';cx.lineWidth=warn?5:2;cx.setLineDash([8,8]);cx.strokeRect(r.x,r.y,r.w,r.h);cx.setLineDash([])}
    else{cx.fillStyle=warn?BRAND[r.b].acc:BRAND[r.b].col;cx.fillRect(r.x,r.y,r.w,r.h);cx.strokeStyle='#0d0d0d';cx.lineWidth=4;cx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4)}}
@@ -2022,6 +2143,7 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
   else{cx.fillStyle=r.stock>0?BRAND[r.b].acc:'#444';cx.fillRect(r.x+6,r.y+6,r.w,r.h);cx.fillStyle=r.stock>0?BRAND[r.b].col:'#777';cx.fillRect(r.x,r.y,r.w,r.h);cx.strokeStyle='#0d0d0d';cx.lineWidth=4;cx.strokeRect(r.x,r.y,r.w,r.h);cx.fillStyle='#0d0d0d';cx.font='700 11px "Space Mono",monospace';cx.textAlign='center';cx.fillText(r.kind.toUpperCase(),r.x+r.w/2,r.y+22);cx.fillText(r.stock>0?$$(vendPrice(r))+' x'+r.stock:'SOLD OUT',r.x+r.w/2,r.y+40);cx.textAlign='left'}}
  for(const d of G.world.doors){if(d.open)continue;const gate=d.gate,gs=G.gates[d.b];cx.fillStyle=gate?'#ff2fb0':'#f5b800';cx.fillRect(d.x,d.y,d.w,d.h);cx.strokeStyle='#0d0d0d';cx.lineWidth=4;cx.save();cx.beginPath();cx.rect(d.x,d.y,d.w,d.h);cx.clip();for(let x=d.x-d.h;x<d.x+d.w;x+=20){cx.beginPath();cx.moveTo(x,d.y+d.h);cx.lineTo(x+d.h,d.y);cx.stroke()}cx.restore();cx.strokeRect(d.x,d.y,d.w,d.h);
   if(gate&&gs.started){cx.fillStyle='#0d0d0d';cx.font='900 22px "Archivo Black",sans-serif';cx.textAlign='right';cx.fillText(Math.ceil(gs.t)+'s',d.x-10,d.y-10);cx.textAlign='left'}}
+ if(G.tut)tutDraw();
  // merch
  const pulse=.5+.5*Math.sin(G.t*6);
  for(const it of G.merch){const j=it.shake>0?(Math.random()-.5)*4:0;merchShape(it,it.x+j,it.y);
@@ -2084,7 +2206,7 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
  const gs=G.gs;if(gs.charge>0){cx.strokeStyle=gs.charge>=1?'#ff2fb0':BRAND.BLU.col;cx.lineWidth=4;cx.beginPath();cx.arc(p.x,p.y,p.r+8,-Math.PI/2,-Math.PI/2+gs.charge*Math.PI*2);cx.stroke()}
  const lift=p.air>0?Math.sin(Math.PI*(1-p.air/p.airT))*14:0;
  if(lift>0){cx.fillStyle='rgba(13,13,13,.25)';cx.beginPath();cx.ellipse(p.x,p.y+4,p.r,p.r*.6,0,0,7);cx.fill();cx.save();cx.translate(0,-lift)}
- if(!(p.inv>0&&Math.floor(G.t*16)%2)){cx.strokeStyle='#0d0d0d';cx.lineWidth=7;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+p.aimx*24,p.y+p.aimy*24);cx.stroke();cx.strokeStyle=BRAND[p.ammo].col;cx.lineWidth=3;cx.stroke();
+ if(!(p.inv>0&&Math.floor(G.t*16)%2)){if(!tutLock('gun')){cx.strokeStyle='#0d0d0d';cx.lineWidth=7;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+p.aimx*24,p.y+p.aimy*24);cx.stroke();cx.strokeStyle=BRAND[p.ammo].col;cx.lineWidth=3;cx.stroke()}
   drawEd(p);
   {const lb=chLabel();if(lb){cx.font='700 10px "Space Mono",monospace';cx.textAlign='center';cx.fillStyle='#0d0d0d';cx.fillText(lb[0],p.x+1,p.y+p.r+15);cx.fillStyle=lb[1];cx.fillText(lb[0],p.x,p.y+p.r+14)}}
   if(p.sprint&&p.moving){cx.strokeStyle=BRAND.GLD.col;cx.lineWidth=3;cx.beginPath();cx.arc(p.x,p.y,p.r+5,0,7);cx.stroke()}
@@ -2097,7 +2219,7 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
  if(G.wallet)drawWallet();
  drawFace();drawProgress(vw);cardVis(); /* gun view (drawGunHud) removed from the HUD */
 }
-function drawProgress(vw){const S=2,k=G.room,r=ROOMS[k]||{},W0=232,x0=8,y0=snap(((hud.tickBottom||300)+8)/SC,S);
+function drawProgress(vw){if(G.tut)return;const S=2,k=G.room,r=ROOMS[k]||{},W0=232,x0=8,y0=snap(((hud.tickBottom||300)+8)/SC,S);
  let pct=0,line1='',line2='',col=BRAND.BLU.col;
  if(r.k>=1&&r.k<=3){const s=G.seg[k],tot=segTotal(k),done=Math.min(s.killed,tot),nw=segWaves(k).length;pct=done/tot;line1=r.b+' '+r.k+'/3';
   if(s.cleared){line2='CLEAR';col=BRAND.GRN.col;pct=1}else{line2='WAVE '+Math.max(1,s.wave)+'/'+nw+'  '+done+'/'+tot;col=BRAND[r.b].col}}
@@ -2285,16 +2407,18 @@ function hud(){const p=G.p,D=G.dir;
  Snapshot: HP ${((S.hp||1)*100).toFixed(0)}% · ${(S.kpm||0)} kills/min<br>Burn ${$$(S.burn||0)}/s · SegmentDelta ${(S.delta||0).toFixed(0)}s<br>
  ${roomName(G.room)} · alive ${G.en.length} (${fodderAlive()} temps) · ${fmtT(G.t)} · tick in ${G.tickT.toFixed(0)}s
  <div class="log">${D.log.slice(-5).map(l=>fmtT(l[0])+' '+l[1]).join('<br>')||'Dormant until you enter SEG 1.'}</div>`;
+ tutHud();
  // prompt
  let pr='';
  const gzb=gateZone();if(gzb)pr=`<kbd>E</kbd> PAY ${$$(gateFee())} TO PASS THE ${gzb} GATE NOW &nbsp;//&nbsp; OPENS FREE IN ${Math.ceil(G.gates[gzb].t)}s`;
  else if(p.hold)pr=`<kbd>E</kbd> POCKET (${SIZE[p.hold.s].slots} slot${SIZE[p.hold.s].slots>1?'s':''}) &nbsp;//&nbsp; <kbd>F</kbd> THROW`;
  else{const v=G.world.vends.find(v=>rectDist(p.x,p.y,v)<60);if(v)pr=`<kbd>F</kbd> PUNCH TO BUY: ${v.b} ${v.kind.toUpperCase()} ${$$(vendPrice(v))} on card ${p.sel+1}`;
   else{const it=G.merch.find(i=>hyp(i.x-p.x,i.y-p.y)<48);if(it)pr=`<kbd>E</kbd> GRAB &nbsp;//&nbsp; <kbd>F</kbd> SMASH (drops ${$$(itemVal(it))})${it.ev&&!it.ev.fired?' &nbsp;//&nbsp; '+it.b+' SIGNAL':''}`}}
+ if(!pr&&G.tut)pr=tutPrompt();
  const P=el('prompt');P.style.display=pr&&!G.draft?'block':'none';P.innerHTML=pr;
  const w=el('wallet');w.style.display=G.wallet?'block':'none';if(G.wallet)w.style.bottom=(el('bl').offsetHeight+18)+'px';
  // minimap (BLU 100%)
- const mp=el('map');{mp.style.display='block';const m=mp.getContext('2d'),k=Math.min(300/W,180/HT);m.fillStyle='#0d0d0d';m.fillRect(0,0,300,180);for(const rm of ROOMS){m.fillStyle=rm.fl;m.fillRect(rm.rect.x*k,rm.rect.y*k,rm.rect.w*k,rm.rect.h*k)}m.fillStyle='#0d0d0d';for(const r of G.solids)m.fillRect(r.x*k,r.y*k,Math.max(1,r.w*k),Math.max(1,r.h*k));m.fillStyle='#e5332a';for(const e of G.en)if(e.vis)m.fillRect(e.x*k-1.5,e.y*k-1.5,3,3);m.fillStyle='#ff2fb0';m.fillRect(p.x*k-2.5,p.y*k-2.5,5,5)}
+ const mp=el('map');{mp.style.display='block';const m=mp.getContext('2d'),B=G.tut?{x:TUT_X-60,y:TUT_Y-300,w:TUT_BUILT*TUT_S+120,h:TUT_H+600}:{x:0,y:0,w:W,h:5180},k=Math.min(300/B.w,180/B.h),X=v=>(v-B.x)*k,Y=v=>(v-B.y)*k;m.fillStyle='#0d0d0d';m.fillRect(0,0,300,180);for(const rm of ROOMS){if(!!G.tut!==(rm.tut!=null))continue;m.fillStyle=rm.fl;m.fillRect(X(rm.rect.x),Y(rm.rect.y),rm.rect.w*k,rm.rect.h*k)}m.fillStyle='#0d0d0d';for(const r of G.solids)m.fillRect(X(r.x),Y(r.y),Math.max(1,r.w*k),Math.max(1,r.h*k));m.fillStyle='#e5332a';for(const e of G.en)if(e.vis)m.fillRect(X(e.x)-1.5,Y(e.y)-1.5,3,3);m.fillStyle='#ff2fb0';m.fillRect(X(p.x)-2.5,Y(p.y)-2.5,5,5)}
 }
 const PLAN={GLD:'BLESSED CARE',RED:'FRONTLINE COVER',BLU:'PLAN ▮▮▮▮',GRN:'WELLNESS+'};
 function healRate(){const p=G.p,s=stance(p.prov,p.ammo),mod=s==='Positive'?.85:s==='Negative'?1.15:1;return{r:G.mk[p.prov].w*mod*(1-.15*pk('copay')),s,mod}}
@@ -2681,10 +2805,11 @@ function showStart(){paused=true;
  `;
  scr.style.display='flex';scr.innerHTML=`<div class="in box mp">
  <div class="mast"><div><div class="kick">InDebtEd · store slice</div><h1>The Morning Paper</h1></div><div class="ed">EDITION #${EDITION}<br><span>fixed day seed</span></div></div>
+ ${tipSlip('paper')}
  <div class="lede"><b class="hd">BOXY BROS announce "Flagship Defense Initiative"</b><p>Budget 1.0x: home-brand ${chip('GRN')} stock, standard arena. Every pay-to-pass fee you hand over makes them stronger than this paper says.</p></div>
  <div class="mlabel hd">Opening bell <span>▲▼ = today's market event</span></div>
  <div class="mtiles">${tiles}</div>
- <div class="you"><div class="yl"><div class="mlabel hd" style="margin:0 0 4px">Your day</div><div>${gunSum}</div><div style="margin-top:3px">Heal provider ${chip(opts.prov)} <b>${hs}</b> · ${$$(rp)} a round</div></div><button class="go" id="go">Enter the store</button></div>
+ <div class="you"><div class="yl"><div class="mlabel hd" style="margin:0 0 4px">Your day</div><div>${gunSum}</div><div style="margin-top:3px">Heal provider ${chip(opts.prov)} <b>${hs}</b> · ${$$(rp)} a round</div></div><button id="fpo2" style="flex:none">Fine Print</button><button id="tutgo" style="flex:none">${tutSeen()?'Orientation':'New here? Orientation'}</button><button class="go" id="go">Enter the store</button></div>
  <div class="mpxs">
  ${mpX('gun','Loadout',gunVal,gunHTML())}
  ${mpX('heal','Heal provider',`${chip(opts.prov)} · ${hs}`,healBody)}
@@ -2697,18 +2822,20 @@ function showStart(){paused=true;
  scr.querySelectorAll('details.mpx').forEach(d=>d.addEventListener('toggle',()=>{d.open?MPO.add(d.dataset.mp):MPO.delete(d.dataset.mp)}));
  bindGun(showStart);
  scr.querySelectorAll('[data-prov]').forEach(b=>b.onclick=()=>{opts.prov=b.dataset.prov;showStart()});
- el('go').onclick=()=>{newRun(opts);resume()};bindTune()}
-function pause(){paused=true;IN.fire=false;scr.style.display='flex';scr.innerHTML=`<div class="in box"><h1>Paused</h1><p><button class="go" id="res">Resume</button> <button id="rs">Restart run</button> <button id="bk">Back to morning paper</button></p>${tuneHTML()}</div>`;
- el('res').onclick=resume;el('rs').onclick=()=>{newRun(opts);resume()};el('bk').onclick=showStart;bindTune()}
-function resume(){paused=false;scr.style.display='none';keys.clear();IN.pressed.clear();drawDraft()}
-function showEnd(){paused=true;IN.fire=false;const o=G.over,st=G.st,D=G.dir,win=o.kind==='win';
+ el('go').onclick=()=>{newRun(opts);resume()};el('tutgo').onclick=startTut;el('fpo2').onclick=()=>finePrint(showStart);bindTune()}
+
+function pause(){paused=true;IN.fire=false;scr.style.display='flex';scr.innerHTML=`<div class="in box"><h1>Paused</h1><p><button class="go" id="res">Resume</button> <button id="rs">${G&&G.tut?'Restart Orientation':'Restart run'}</button> <button id="bk">Back to morning paper</button> <button id="fpo">Fine Print</button></p>${G&&G.tut?'<p><button id="tsk">Skip this room</button> <button id="tlv">Leave Orientation</button></p>':''}${tuneHTML()}</div>`;
+ el('res').onclick=resume;el('rs').onclick=()=>{if(G&&G.tut)startTut();else{newRun(opts);resume()}};el('bk').onclick=()=>{if(G&&G.tut)newRun(opts);showStart()};el('fpo').onclick=()=>finePrint(pause);bindTune();
+ if(G&&G.tut){el('tsk').onclick=()=>{tutSkip();resume()};el('tlv').onclick=()=>{newRun(opts);showStart()}}}
+function resume(){paused=false;scr.dataset.tip='';scr.style.display='none';keys.clear();IN.pressed.clear();drawDraft()}
+function showEnd(){if(G.over&&G.over.kind==='tut'){showTutDone();return}paused=true;IN.fire=false;const o=G.over,st=G.st,D=G.dir,win=o.kind==='win';
  const segs=SEG_ROOMS.map(k=>{const s=G.seg[k],r=ROOMS[k];return`<tr><td>${chip(r.b)} ${r.k} ${ROOM_NAME[r.b][r.k-1]}</td><td>${s.cleared?s.tClear.toFixed(0)+'s':s.entered?'not cleared':'not reached'}</td><td>${CFG.segExpected}s</td></tr>`}).join('')+WORDER.map(b=>`<tr><td>${chip(b)} ARENA</td><td>${G.arenas[b].dead?'cleared':G.arenas[b].entered?'not cleared':'not reached'}</td><td>—</td></tr>`).join(''),left=o.kind==='leave',nw=WORDER.filter(b=>G.arenas[b].dead).length;
  const kl=Object.keys(st.kills).map(k=>NAME[k]+' '+st.kills[k]).join(', ')||'none';
  const nk=Object.keys(st.kills).reduce((a,k)=>a+st.kills[k],0);let floor$=0;for(const d of G.drops)floor$+=d.v;for(const q of G.rebq)floor$+=q.v;
  const ev=G.events.map(e=>`${chip(e.b)} ${e.dir>0?'▲':'▼'} ${e.type}: ${e.prevented?'prevented':e.fired?'fired at '+fmtT(e.at):'expired'}`).join('<br>');
  const picks=G.picks.map(q=>fmtT(q[0])+' '+chip(q[1])+' '+PERK[q[2]].n).join('<br>')||'none';
  el('draft').style.display='none';
- scr.style.display='flex';scr.innerHTML=`<div class="in box"><h1>${win?'Settlement // Walk home':left?'Left early // Walk home':'Run over'}</h1>
+ scr.style.display='flex';scr.innerHTML=`<div class="in box"><h1>${win?'Settlement // Walk home':left?'Left early // Walk home':'Run over'}</h1>${tipSlip(win||left?'settle':'runover')}
  <p>${win?'All four BOXY BROS franchises liquidated. No combat after leaving the store.':left?'You walked out with '+nw+' of 4 wings cleared. Leaving before the end forfeits the loot bag ('+$$(G.lootLost||0)+' of items left behind).':'0 HP and cash could not cover the '+$$(o.bill)+' Medical Bill.'} Time in store ${fmtT(o.time)}.</p>
  <div class="cols"><div><h2>Money</h2><table>
  <tr><td>Cash at exit</td><td>${$$(o.cash)}</td></tr><tr><td>Unpaid card balances (open question)</td><td>${$$(o.owed)}</td></tr>
@@ -2735,10 +2862,70 @@ function showEnd(){paused=true;IN.fire=false;const o=G.over,st=G.st,D=G.dir,win=
  <p style="margin-top:14px"><button class="go" id="rs">Run again</button> <button id="bk">Back to morning paper</button></p>${tuneHTML()}</div>`;
  el('rs').onclick=()=>{newRun(opts);resume()};el('bk').onclick=showStart;bindTune()}
 onEnd=showEnd;
+/* ---- First-time notices: browser side ---- */
+const TIPS={
+ paper:{t:'The Morning Paper',b:'The whole day is set when you wake up. Each tile is a brand\'s opening price per round; ▲ or ▼ marks that brand\'s market event today. You get the brand and direction, never the trigger or the place: look for brand-colored signals in the store. Set your loadout, Tag Bench and heal provider here before you go in.'},
+ gate:{t:'Pay to pass',b:'A pay gate just opened its window. Pay the fee now to walk through, or wait and it opens free when the timer runs out. Every fee goes into the BOXY BROS\' upgrade pool and buys the store a free upgrade, so paying makes the rest of the day harder.'},
+ sd:{t:'Sudden Death',b:'Your cash is below $0, from a heal bill or card APR. While you\'re negative, the next hit takes you straight to 0 HP, and the debt grows every market tick. Get back to $0 or more (rebates, smashing merch) and it lifts.'},
+ zero:{t:'Medical Bill',b:'You hit 0 HP. Your heal provider charged a Medical Bill to your cash and you respawned at the last checkpoint; a boss fight starts over. The bill follows your provider\'s Worth. If your cash can\'t cover it, the run ends and the cash you were carrying is lost.'},
+ settle:{t:'Settlement',b:'The walk home is a transaction, not a fight. Your performance bonus goes to Savings. Leaving before all four wings are clear forfeits the loot bag.'},
+ runover:{t:'Run over',b:'0 HP with less cash than the Medical Bill ends the run. The cash you were carrying is lost and the performance bonus is forfeit.'}};
+const TIP_ORDER=['paper','gate','sd','zero','settle','runover'];
+function tipStore(){try{return JSON.parse(localStorage.getItem('indebted_tips_v1'))||{seen:[],off:false}}catch(e){return{seen:[],off:false}}}
+function tipSave(t){try{localStorage.setItem('indebted_tips_v1',JSON.stringify(t))}catch(e){}}
+function tipSeen(id){return tipStore().seen.includes(id)}
+function tipMark(id){const t=tipStore();if(!t.seen.includes(id)){t.seen.push(id);tipSave(t)}}
+function tipWanted(id){const t=tipStore();return!t.off&&!t.seen.includes(id)}
+// inline slip for screens that are already paused (morning paper, end of day); marks it seen once rendered
+const TIP_SESSION=new Set(); // a slip stays up for the rest of this page session, so re-renders of the paper don't make it vanish
+function tipSlip(id){if(!TIP_SESSION.has(id)&&!tipWanted(id))return'';TIP_SESSION.add(id);tipMark(id);const T=TIPS[id];return`<div class="tcs"><div class="kick">Terms &amp; Conditions · first-time notice</div><h3 class="hd">${T.t}</h3><p>${T.b}</p></div>`}
+// in-play notices wait until nothing that can see you is close, then pause the game
+function tipSafe(){const p=G.p;if(G.draft||G.wallet||BN.open)return false;if(p.inv>0)return true;return!G.en.some(e=>!e.dead&&!e.dummy&&e.type!=='target'&&e.see&&hyp(e.x-p.x,e.y-p.y)<520)}
+function tipPump(){if(!G||!G.tipQ||!G.tipQ.length||paused||G.over)return;G.tipQ=G.tipQ.filter(tipWanted);if(!G.tipQ.length||!tipSafe())return;tipShow(G.tipQ.shift())}
+function tipShow(id){const T=TIPS[id];tipMark(id);paused=true;IN.fire=false;scr.style.display='flex';scr.dataset.tip='1';
+ scr.innerHTML=`<div class="in box tc"><div class="kick">Terms &amp; Conditions · first-time notice</div><h1>${T.t}</h1><p>${T.b}</p>
+ <div class="row2"><label><input type="checkbox" id="tipoff"> Hide these notices</label><button class="go" id="tipok">Got it</button></div><p style="opacity:.6;margin:8px 0 0;font-size:11px">Reread any notice under Fine Print in the pause menu.</p></div>`;
+ el('tipok').onclick=()=>{if(el('tipoff').checked){const t=tipStore();t.off=true;tipSave(t)}scr.dataset.tip='';resume()}}
+function finePrint(back){const t=tipStore(),ids=TIP_ORDER.filter(id=>t.seen.includes(id));scr.style.display='flex';
+ scr.innerHTML=`<div class="in box" style="max-width:620px"><h1>Fine Print</h1><p style="opacity:.7">Every first-time notice you've seen.${t.off?' New notices are hidden.':''}</p><div class="fp">${ids.length?ids.map(id=>`<div class="tcs"><h3 class="hd">${TIPS[id].t}</h3><p>${TIPS[id].b}</p></div>`).join(''):'<p>Nothing yet.</p>'}</div>
+ <p><button class="go" id="fpb">Back</button> <button id="fpt">${t.off?'Show new notices again':'Hide new notices'}</button></p></div>`;
+ el('fpb').onclick=back;el('fpt').onclick=()=>{const q=tipStore();q.off=!q.off;tipSave(q);finePrint(back)}}
+/* ---- Orientation: browser side ---- */
+function tutSeen(){try{return!!localStorage.getItem('indebted_tut_v1')}catch(e){return false}}
+function startTut(){newRun(Object.assign({},opts,{tut:true}));resume()}
+function tutHud(){const cl=document.body.classList,tb=el('tut');
+ if(!G.tut){if(cl.contains('tut'))cl.remove('tut','tut-nogun','tut-nocard','tut-nocards');tb.style.display='none';return}
+ const T=G.tut;cl.add('tut');cl.toggle('tut-nogun',!T.flags.gun);cl.toggle('tut-nocard',!T.flags.card);cl.toggle('tut-nocards',!T.flags.cards);
+ tb.style.display=G.draft?'none':'block';const h=tutHTML();if(tb.dataset.h!==h){tb.dataset.h=h;tb.innerHTML=h}}
+function tutDraw(){const T=G.tut,c=cx;c.save();
+ for(let i=0;i<TUT_BUILT;i++){const D=TUT_DEF[i];if(!D.poster)continue;c.font='700 13px "Space Mono",monospace';
+  D.poster.forEach((ln,j)=>{const w=c.measureText(ln).width+16,[x,y]=tp_(i,TUT_W-24-w,84+j*26);c.fillStyle='#0d0d0d';c.fillRect(x+3,y+3,w,22);c.fillStyle='#fffdf6';c.fillRect(x,y,w,22);c.strokeStyle='#0d0d0d';c.lineWidth=2;c.strokeRect(x,y,w,22);c.fillStyle='#0d0d0d';c.fillText(ln,x+8,y+16)})}
+ // Lobby turnstile: pink while the checklist is open, green once you can push through
+ {const[x,y]=tp_(0,TUT_TURN[0],TUT_TURN[1]),ok=tutChecks(0).every(q=>q.opt||q.k==='turn'||q.d),col=T.turn?'#888':ok?'#2baa4a':'#ff2fb0',a=G.t*(T.turn?0:1.5);
+  c.fillStyle='#0d0d0d';c.fillRect(x-10,y-10,20,20);c.strokeStyle=col;c.lineWidth=6;for(let k=0;k<3;k++){const q=a+k*2.094;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(q)*30,y+Math.sin(q)*30);c.stroke()}
+  c.font='900 14px "Archivo Black",sans-serif';c.fillStyle='#0d0d0d';c.textAlign='center';c.fillText('TURNSTILE',x,y-42);c.textAlign='left'}
+ // Showroom pedestals: one complete brand build each
+ for(const r of G.world.walls){if(r.k!=='ped')continue;const b=r.b,on=T.pick===b;c.fillStyle=BRAND[b].acc;c.fillRect(r.x+5,r.y+5,r.w,r.h);c.fillStyle=BRAND[b].col;c.fillRect(r.x,r.y,r.w,r.h);c.strokeStyle='#0d0d0d';c.lineWidth=on?6:3;c.strokeRect(r.x,r.y,r.w,r.h);
+  c.fillStyle='#0d0d0d';c.font='900 15px "Archivo Black",sans-serif';c.textAlign='center';c.fillText(b,r.x+r.w/2,r.y+r.h/2+6);c.font='700 10px "Space Mono",monospace';c.fillText(on?'EQUIPPED':'FULL BUILD',r.x+r.w/2,r.y+r.h+16);
+  c.fillText(PARTS.frame[b].name,r.x+r.w/2,r.y-10);c.textAlign='left'}
+ // Teller window: counter is a wall; the window, the Savings sign
+ {const[x,y]=tp_(3,TUT_TELLER[0],TUT_TELLER[1]);c.fillStyle='#ff2fb0';c.fillRect(x-40,y-34,80,10);c.font='900 16px "Archivo Black",sans-serif';c.fillStyle='#0d0d0d';c.textAlign='center';
+  const[sx,sy]=tp_(3,350,104);c.fillText('TELLER',sx,sy);c.font='700 12px "Space Mono",monospace';c.fillText('SAVINGS '+$$(T.savings)+(T.flags.card?' · CARD ON FILE':''),x,y+30);c.textAlign='left'}
+ // the last built door leads out of Orientation
+ {const d=doorOf('TUT',TUT_BUILT-1);c.font='900 14px "Archivo Black",sans-serif';c.fillStyle='#0d0d0d';c.save();c.translate(d.x+d.w+18,d.y+d.h/2);c.rotate(Math.PI/2);c.textAlign='center';c.fillText('EXIT // DAY 1',0,0);c.restore()}
+ c.restore()}
+function showTutDone(){paused=true;IN.fire=false;const T=G.tut,b=T.pick||G.gun.frame;opts.gun=migrateGun(cloneGun(G.gun));saveGun();try{localStorage.setItem('indebted_tut_v1','1')}catch(e){}
+ el('draft').style.display='none';scr.style.display='flex';
+ scr.innerHTML=`<div class="in box" style="max-width:640px"><div class="kick" style="font:700 11px 'Space Mono',monospace;letter-spacing:.1em;opacity:.7">NEW CUSTOMER ONBOARDING</div><h1>Orientation // Rooms 1–${TUT_BUILT} done</h1>
+ <p>Your Day 1 gun is the ${chip(b)} build: ${PARTS.frame[b].name} · ${PARTS.chamber[b].name} · ${PARTS.barrel[b].name} · ${PARTS.ammo[b].name}. It's on the morning paper now, ready to customize.</p>
+ <p>Orientation cash was a sandbox. Nothing from it goes into Savings.</p>
+ <p style="opacity:.7">Still to build: ${TUT_DEF.slice(TUT_BUILT).map((d,i)=>(i+TUT_BUILT+1)+' '+d.name).join(' · ')}.</p>
+ <p style="margin-top:12px"><button class="go" id="tgo">To the morning paper</button> <button id="tre">Replay Orientation</button></p></div>`;
+ el('tgo').onclick=()=>{newRun(opts);showStart()};el('tre').onclick=startTut}
 window.__game={get G(){return G},IN,CFG,step,draftPick,draftReroll,draftBanish,toggleWallet,opts,spawn,damageEnemy,cam:()=>[camX,camY,SC]};
 newRun(opts);showStart();
 }
-if(HEADLESS)module.exports={newRun,step,IN,CFG,bfs,flowDir,los,get G(){return G},gateZone,gateFee,rebuildSolids,kill,use,damageEnemy,roomOf,ROOMS,RIDX,WORDER,CPS,CP_OF,doorOf,wp,STEP,BRAND,BR,PERKS,draftPick,draftReroll,draftBanish,xpNeed,rerollPrice,pickupRadius,PARTS,TAGS,FRAME_CFG,GUN_DEFAULT,cloneGun,WGAMES,toggleWallet,capacity,loadedTags,loadedWidth,buildRound,previewRound,activeSeq,migrateGun,planRound,addStacks,TAGS,zap,bar,capOwe,inZone,power,charge,abilityCharge,fireEvent,spawn,flankSpot,lookedAt};
+if(HEADLESS)module.exports={tutSkip,tutChecks,TUT_DEF,tp_,doorOf,newRun,step,IN,CFG,bfs,flowDir,los,get G(){return G},gateZone,gateFee,rebuildSolids,kill,use,damageEnemy,roomOf,ROOMS,RIDX,WORDER,CPS,CP_OF,doorOf,wp,STEP,BRAND,BR,PERKS,draftPick,draftReroll,draftBanish,xpNeed,rerollPrice,pickupRadius,PARTS,TAGS,FRAME_CFG,GUN_DEFAULT,cloneGun,WGAMES,toggleWallet,capacity,loadedTags,loadedWidth,buildRound,previewRound,activeSeq,migrateGun,planRound,addStacks,TAGS,zap,bar,capOwe,inZone,power,charge,abilityCharge,fireEvent,spawn,flankSpot,lookedAt};
 </script>
 </body>
 </html>

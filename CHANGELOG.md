@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-28 (branch `tutorial-onboarding`, from `chamber-triggers`): Orientation rooms 1-4 and first-time notices
+- Brand Wings: new **Orientation** (New Customer Onboarding), started from the morning paper's Orientation button. A row of rooms below the store, one concept per room; each exit opens when you do the thing, not when you read about it. Design doc: `tutorial_onboarding_v1` in the project. Built: 1 Lobby (move, aim, turnstile; heavy shelf you can only nudge), 2 Loss Prevention (HAND OF THE MARKET on six dummies in clusters, optional merch smash), 3 Showroom (four pedestals, each a complete brand build; trigger pull gives a red DECLINED // NO CARD ON FILE), 4 Teller Window (withdraw $1000 of sandbox Savings to cash, card into the reader, fire one paid round). Rooms 5-11 are listed but not built.
+- Orientation runs as its own run: market frozen, no Director, no APR, deaths free (respawn at the room start), sandbox cash discarded at the end. HUD pieces appear as rooms unlock them (gun module after the Showroom, card reader after the Teller, card rack later). Pause menu adds Skip this room and Leave Orientation.
+- The build taken in the Showroom becomes the Day 1 gun on the morning paper (replaces the saved loadout).
+- First-time notices ("Terms & Conditions" slips), once per browser: The Morning Paper and Settlement / Run over show inline on those screens; Pay to pass, Sudden Death and Medical Bill pause play the first time they happen, but only once nothing that can see you is within ~520 px. Hide toggle on each slip; every notice seen is kept under **Fine Print** (pause menu and morning paper). Orientation never queues them.
+- Not covered yet because the systems aren't in this build: contract notices, wing-reset notice, loan offers at 0 HP (the Medical Bill notice describes the current checkpoint respawn).
+- World height 5180 -> 6060 to fit the Orientation row; the store minimap keeps its old bounds.
+
 ## 2026-11-25 (branch `chamber-triggers`): landscape phone HUD
 - Brand Wings: any window 540 px tall or less gets a compact HUD. Top strip (~24 px): news ticker on the left, the four stock tiles on the right as single-line price chips. Bottom strip (~50-65 px): HP and bar on the left, card reader + cash + ammo price side by side in the middle, cards 1-4 as a 2 x 2 grid on the right (the card in the reader is dimmed).
 - Hidden on phones: insurance rate rows, stock sparklines and 1-minute deltas, the perks line, the wallet illustration, gun debug rows. The DEBUG button reads DBG [T].
