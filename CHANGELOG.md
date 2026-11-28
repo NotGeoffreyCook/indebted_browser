@@ -8,6 +8,17 @@
 - Not covered yet because the systems aren't in this build: contract notices, wing-reset notice, loan offers at 0 HP (the Medical Bill notice describes the current checkpoint respawn).
 - World height 5180 -> 6060 to fit the Orientation row; the store minimap keeps its old bounds.
 
+## 2026-11-25
+- Store Slice (`index.html`): first art pass toward **Graphic Realism** (art_direction_v1 in the Production Management project). Rendering only; no mechanics, values or seeded rolls changed.
+  - Floors are neutral concrete with pour joints; walls are dark concrete with a lit top edge instead of flat black.
+  - One hard cast shadow, down and to the right, under walls, shelves, machines, merchandise, enemies and Ed. Enemies keep their accent offset on top of it (accent in the shadow zone).
+  - Shelves are painted metal with white price tags along the aisle edge.
+  - FIRE brand space: pink floor replaced by concrete with a painted RED zone line, and the label is now a physical sign with a black offset backing plate.
+  - Brand signage and brand machines brighten and dim with live Worth (`signLit`: 0.3 + 0.7 x Worth) and go dark at Floor.
+  - Each pull drops a thermal receipt on the floor to the left of the chamber (capped at 160; uses `Math.random`, not the day seed).
+  - Minimap uses the concrete palette. All values live in the new `ART` constant.
+- Open conflict: `docs/specs/level-design-guide.md` says every district surface takes its brand hue with no grey; art_direction_v1 proposes a mostly neutral world with brand color reserved for things that matter. Needs a decision before the brand-wings level gets the same pass.
+
 ## 2026-11-25 (branch `chamber-triggers`): landscape phone HUD
 - Brand Wings: any window 540 px tall or less gets a compact HUD. Top strip (~24 px): news ticker on the left, the four stock tiles on the right as single-line price chips. Bottom strip (~50-65 px): HP and bar on the left, card reader + cash + ammo price side by side in the middle, cards 1-4 as a 2 x 2 grid on the right (the card in the reader is dimmed).
 - Hidden on phones: insurance rate rows, stock sparklines and 1-minute deltas, the perks line, the wallet illustration, gun debug rows. The DEBUG button reads DBG [T].
