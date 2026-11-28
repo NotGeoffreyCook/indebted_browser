@@ -2235,7 +2235,7 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
  const gs=G.gs;if(gs.charge>0){cx.strokeStyle=gs.charge>=1?'#ff2fb0':BRAND.BLU.col;cx.lineWidth=4;cx.beginPath();cx.arc(p.x,p.y,p.r+8,-Math.PI/2,-Math.PI/2+gs.charge*Math.PI*2);cx.stroke()}
  const lift=p.air>0?Math.sin(Math.PI*(1-p.air/p.airT))*14:0;
  if(lift>0){cx.fillStyle='rgba(13,13,13,.25)';cx.beginPath();cx.ellipse(p.x,p.y+4,p.r,p.r*.6,0,0,7);cx.fill();cx.save();cx.translate(0,-lift)}
- if(!(p.inv>0&&Math.floor(G.t*16)%2)){if(!lift){cx.fillStyle=ART.shadow;cx.beginPath();cx.arc(p.x+5,p.y+5,p.r,0,7);cx.fill()}if(!tutLock('gun')){cx.strokeStyle='#0d0d0d';cx.lineWidth=7;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+p.aimx*24,p.y+p.aimy*24);cx.stroke();cx.strokeStyle=BRAND[p.ammo].col;cx.lineWidth=3;cx.stroke()}
+ if(!(p.inv>0&&Math.floor(G.t*16)%2)){if(!lift){cx.fillStyle=ART.shadow;cx.beginPath();cx.arc(p.x+5,p.y+5,p.r,0,7);cx.fill()}drawLegs(p,lift);if(!tutLock('gun')){cx.strokeStyle='#0d0d0d';cx.lineWidth=7;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+p.aimx*24,p.y+p.aimy*24);cx.stroke();cx.strokeStyle=BRAND[p.ammo].col;cx.lineWidth=3;cx.stroke()}
   drawEd(p);
   {const lb=chLabel();if(lb){cx.font='700 10px "Space Mono",monospace';cx.textAlign='center';cx.fillStyle='#0d0d0d';cx.fillText(lb[0],p.x+1,p.y+p.r+15);cx.fillStyle=lb[1];cx.fillText(lb[0],p.x,p.y+p.r+14)}}
   if(p.sprint&&p.moving){cx.strokeStyle=BRAND.GLD.col;cx.lineWidth=3;cx.beginPath();cx.arc(p.x,p.y,p.r+5,0,7);cx.stroke()}
@@ -2891,6 +2891,23 @@ function showEnd(){if(G.over&&G.over.kind==='tut'){showTutDone();return}paused=t
  <p style="margin-top:14px"><button class="go" id="rs">Run again</button> <button id="bk">Back to morning paper</button></p>${tuneHTML()}</div>`;
  el('rs').onclick=()=>{newRun(opts);resume()};el('bk').onclick=showStart;bindTune()}
 onEnd=showEnd;
+/* ---- Ed's walk cycle (2026-11-28, after OTXO): two legs stride out from under the body along the direction of travel.
+   Phase advances with distance covered, so speed (walk, GLD sprint, slowdowns) sets the cadence; feet settle side by side when he stops.
+   Legs follow movement, not aim, so strafing and backpedalling read. Grey exoskeleton shins, black boots (Ed concept, Nov 2026). */
+const WALK={stride:14,cycle:58,hip:6.5,foot:[10,6.5],shin:'#8a8780',boot:'#0d0d0d',turn:14};
+function drawLegs(p,lift){const W_=G.walk||(G.walk={lx:p.x,ly:p.y,ph:0,amp:0,a:Math.atan2(p.aimy,p.aimx),t:G.t});
+ const dt=Math.min(.05,Math.max(0,G.t-W_.t));W_.t=G.t;const dx=p.x-W_.lx,dy=p.y-W_.ly,d=Math.hypot(dx,dy);W_.lx=p.x;W_.ly=p.y;
+ const moving=d>.15&&d<60&&!lift; // teleports (respawn, Zap) and jumps don't stride
+ if(moving){const ta=Math.atan2(dy,dx);let da=ta-W_.a;da=Math.atan2(Math.sin(da),Math.cos(da));W_.a+=da*Math.min(1,WALK.turn*dt);W_.ph+=d/WALK.cycle*Math.PI*2}
+ W_.amp+=((moving?1:0)-W_.amp)*Math.min(1,(moving?10:7)*dt);
+ if(!moving&&W_.amp<.05)W_.ph=Math.round(W_.ph/Math.PI)*Math.PI; // come to rest on a feet-together pose
+ if(lift>0)return; // tucked while airborne
+ const fx=Math.cos(W_.a),fy=Math.sin(W_.a),sx=-fy,sy=fx,c=cx;c.save();c.lineCap='round';
+ for(const side of[-1,1]){const sw=Math.sin(W_.ph)*side*WALK.stride*W_.amp,lift_=Math.max(0,Math.cos(W_.ph)*side)*W_.amp; // swing leg lifts slightly (drawn narrower)
+  const hx=p.x+sx*WALK.hip*side,hy=p.y+sy*WALK.hip*side,ox=hx+fx*(sw+2)+sx*side*.8,oy=hy+fy*(sw+2)+sy*side*.8;
+  c.strokeStyle=WALK.shin;c.lineWidth=4.5-lift_*1.2;c.beginPath();c.moveTo(hx,hy);c.lineTo(ox,oy);c.stroke();
+  c.save();c.translate(ox,oy);c.rotate(W_.a);const L=WALK.foot[0]*(1+.15*W_.amp),Wd=WALK.foot[1]-lift_*1.2;c.fillStyle=WALK.boot;c.beginPath();c.ellipse(1.5,0,L*.75,Wd*.6,0,0,7);c.fill();c.restore()}
+ c.restore()}
 /* ---- First-time notices: browser side ---- */
 const TIPS={
  paper:{t:'The Morning Paper',b:'The whole day is set when you wake up. Each tile is a brand\'s opening price per round; ▲ or ▼ marks that brand\'s market event today. You get the brand and direction, never the trigger or the place: look for brand-colored signals in the store. Set your loadout, Tag Bench and heal provider here before you go in.'},

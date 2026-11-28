@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-11-28: Ed walk cycle
+- Ed now has legs: two black boots on grey exoskeleton shins stride out from under the body along the direction of travel, after OTXO. The stride follows movement, not aim, so strafing and backpedalling read. Cadence comes from distance covered (so GLD sprint and slowdowns change it on their own); feet settle side by side when he stops; legs tuck while airborne and don't stride on teleports. Tunables in `WALK` (stride, cycle length, hip width, foot size).
+
 ## 2026-11-28: Brand Wings is the main prototype
 - `index.html` at the repo root is now Brand Wings (was the Store Slice). The Store Slice is archived at `prototypes/store-slice/`; `prototypes/brand-wings/index.html` is a redirect to the root.
 - Ported the Store Slice's **Graphic Realism art pass** into Brand Wings: dark concrete walls with a lit top edge; one hard cast shadow down-right under walls, shelves, machines, pedestals, merchandise, enemies and Ed; painted-metal shelves with price tags; brand machines and the hub's wing signs brighten and dim with live Worth (`signLit`) and go dark at Floor; the wing signs are now physical signs with a black offset backing plate; a thermal receipt drops on the floor per pull (capped at 160); minimap walls in concrete. Floors stay the ad-tile mosaics; with `floorMosaic` at 0, shared spaces fall back to concrete with pour joints.
