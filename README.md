@@ -12,7 +12,7 @@ Open any `index.html` in a browser. Each one is a single self-contained file wit
 
 | Path | What it is |
 |---|---|
-| `index.html` | **Store Slice Prototype**: the current top-down browser version |
+| `index.html` | **Brand Wings**: Hub-and-wings store level (the main browser build): an Entrance start, a central hub, and four 4-room brand wings (GLD, RED, BLU, GRN), each with its own pay gate, brand machines and arena. Has ad-tile floor mosaics tied to the market, brand-coloured enemy blood, gun audio from the [Round Foundry](https://claude.ai/artifact/8rHE8riRRzJBGAPc8kXxbN) synth bench, an Orientation tutorial (rooms 1-4) and first-time notices. Graphic Realism art pass and per-brand display fonts ported from the Store Slice |
 
 ## Earlier prototypes (`prototypes/`)
 
@@ -20,7 +20,7 @@ Newest first.
 
 | Folder | What it is |
 |---|---|
-| `brand-wings/` | Hub-and-wings store level built on the Store Slice: same Entrance start, a central hub, and four 4-room brand wings (GLD, RED, BLU, GRN), each with its own pay gate, brand machines and arena. Has ad-tile floor mosaics tied to the market, brand-coloured enemy blood, gun audio from the [Round Foundry](https://claude.ai/artifact/8rHE8riRRzJBGAPc8kXxbN) synth bench, an Orientation tutorial (rooms 1-4) and first-time notices |
+| `store-slice/` | Store Slice Prototype: the vertical top-down slice Brand Wings grew out of (Graphic Realism art pass, per-brand fonts). Archived 2026-11-28. `brand-wings/` now just redirects to the root |
 | `ed/` | InDebtEd ED |
 | `gameplay-slice/` | InDebtEd Gameplay Slice |
 | `test-environment/` | InDebtEd Test Environment |
