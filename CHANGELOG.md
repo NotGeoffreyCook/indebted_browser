@@ -8,7 +8,7 @@
 - Not covered yet because the systems aren't in this build: contract notices, wing-reset notice, loan offers at 0 HP (the Medical Bill notice describes the current checkpoint respawn).
 - World height 5180 -> 6060 to fit the Orientation row; the store minimap keeps its old bounds.
 
-## 2026-11-25
+## 2026-11-25 (branch `art-pass-graphic-realism`)
 - Store Slice (`index.html`): first art pass toward **Graphic Realism** (art_direction_v1 in the Production Management project). Rendering only; no mechanics, values or seeded rolls changed.
   - Floors are neutral concrete with pour joints; walls are dark concrete with a lit top edge instead of flat black.
   - One hard cast shadow, down and to the right, under walls, shelves, machines, merchandise, enemies and Ed. Enemies keep their accent offset on top of it (accent in the shadow zone).
@@ -61,6 +61,9 @@
 - Placeholder: every arena uses the BOXY BROS pair in the wing's brand, which means four boss fights in one day against the one-Target-per-day design.
 - Exit is the Street door on the Entrance's left wall: with all four arenas cleared it's the Settlement; leaving earlier ends the run and forfeits the loot bag.
 - New tunables: `beltSpd`, `panelEvery`, `panelWarn`. Minimap is taller (300 x 180) to fit the wider store.
+
+## 2026-11-23 (branch `brand-fonts`)
+- Store Slice (`index.html`): per-brand display fonts, using the same mapping as the earlier prototypes. GLD = Bebas Neue, RED = Barlow Condensed 900, BLU = DM Mono, GRN = DM Sans 700. Applied to ticker tile names, market/event banners, Tag Bench tag cards, part labels and catalog, punchable machine labels, the RED brand space sign and WALLET game titles. Numbers and prices stay in Space Mono (now tabular figures). Font data lives in `[data-bf]` CSS rules and `BRAND[b].type` / `bfont()` in JS.
 
 ## 2026-11-23
 - Added `docs/specs/melee-spec.md`: HAND OF THE MARKET melee hits now shove nearby enemies (neighbor kickback), and there are four brand strikes alongside the default: RED Rapid Deployment (short and quick), BLU Wire Transfer (fast and long), GRN Diversification (wide and arcing), GLD Tithe (heavy overhead slam). Mechanics Inventory rows 6.2–6.3 and the README docs table updated.
