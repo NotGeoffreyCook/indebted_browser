@@ -1069,6 +1069,8 @@ function buildWorld(){
  cut(HUB.x-WT,HUB.y-WT,HUB.w+2*WT,WT,[[3800,DOORW],[4800,DOORW]]);cut(HUB.x-WT,HUB.y+HUB.h,HUB.w+2*WT,WT,[[4300,DOORW]]);
  cut(HUB.x-WT,HUB.y,WT,HUB.h,[[HUB.y+HUB.h/2,DOORW]]);cut(HUB.x+HUB.w,HUB.y,WT,HUB.h,[[HUB.y+HUB.h/2,DOORW]]);
  gaps.push({x:4300-DOORW/2,y:HUB.y+HUB.h,w:DOORW,h:WT,b:null},{x:3800-DOORW/2,y:HUB.y-WT,w:DOORW,h:WT,b:'GLD'},{x:4800-DOORW/2,y:HUB.y-WT,w:DOORW,h:WT,b:'GRN'},{x:HUB.x-WT,y:HUB.y+HUB.h/2-DOORW/2,w:WT,h:DOORW,b:'BLU'},{x:HUB.x+HUB.w,y:HUB.y+HUB.h/2-DOORW/2,w:WT,h:DOORW,b:'RED'});
+ // CLOSED FOR CLEANING barriers, one per wing mouth (door i 0). Open until Ed goes down in that wing.
+ for(const g of gaps)if(WORDER.includes(g.b))doors.push({x:g.x,y:g.y,w:g.w,h:g.h,k:'door',b:g.b,i:0,clean:true,open:true});
  // hub furniture: info desk and a few shelves, so the hub has loot but no fight
  R(4200,3740,200,120,'shelf');R(3600,3560,60,180,'shelf');R(4940,3560,60,180,'shelf');R(3600,3900,60,180,'shelf');R(4940,3900,60,180,'shelf');
  // entrance shell (same start as the slice) + street exit on its left wall
@@ -1150,7 +1152,7 @@ function newRun(opts){
   perks:{},banned:new Set(),draft:null,draftQ:[],picks:[],drops:[],rebq:[],newsQ:[],runId:Math.random(),wh:{GLD:[],RED:[],BLU:[],GRN:[]},whT:0,coll:{a:0,card:0,ci:0,t:0},
   en:[],debris:[],corpses:[],blood:[],stain:new Map(),hitstop:0,shake:0,shots:[],eshots:[],thrown:[],fl:[],fx:[],spend:[],kills:[],
   combo:{n:0,t:0,tier:-1,best:-1},bonus:0,wallet:null,cp:{x:CPS[0][0],y:CPS[0][1]},
-  seg:Object.fromEntries(SEG_ROOMS.map(i=>[i,mkSeg()])),arenas:Object.fromEntries(WORDER.map(b=>[b,{entered:false,dead:false,addT:12}])),fight:null,
+  seg:Object.fromEntries(SEG_ROOMS.map(i=>[i,mkSeg()])),arenas:Object.fromEntries(WORDER.map(b=>[b,{entered:false,dead:false,addT:12}])),fight:null,clean:null,
   gates:Object.fromEntries(WORDER.map(b=>[b,{started:false,t:CFG.gateWindow,paid:false,open:false}])),panelT:CFG.panelEvery,panelSet:0,
   dir:{state:'Dormant',ap:'Kill',tier:1,budget:CFG.budgetStart,loan:0,pool:0,w:{Kill:50,Drain:35},cyc:3,snap:{},log:[],t0:0,dmgMul:1,payMul:1,spent:0,hc:0,temps:0},
   st:{rounds:0,ammo$:0,heal$:0,apr$:0,spent:0,earn:0,smash$:0,deaths:0,dmg:0,kills:{},hits:0,drop$:0,lost$:0,dropped$:0,rerolls:0,reroll$:0,banish:0,banish$:0,levels:0,repaid$:0,wfee$:0,zaps:0,vcEnter:0,dodges:0,flankCharges:0,flankHits:0,flankSpotted:0,tagFires:0,statuses:0,react:{},whiz:0,traffic:0,reb$card:0,reb$cash:0},
@@ -1666,9 +1668,10 @@ function kill(e,src){if(e.type==='target'){e.hp=e.max;e.down=G.t+.6;pxBurst('kil
 }
 function hurtPlayer(d,from){const p=G.p;if(p.inv>0||p.air>0||G.over)return;if(from&&from.x!=null)p.hitA=Math.atan2(from.y-p.y,from.x-p.x);d*=G.dir.dmgMul;if(p.sd)p.hp=0;else p.hp-=d;p.lastHit=G.t;G.st.dmg+=d;G.fx.push({k:'hit',t:.15});if(p.hp<=0)zeroHP()}
 function zeroHP(){if(G.tut){const p=G.p;p.hp=p.max;p.inv=2;p.sd=false;p.x=G.cp.x;p.y=G.cp.y;G.eshots.length=0;float(p.x,p.y-30,'ORIENTATION // NO CHARGE','#2baa4a');return}const p=G.p,bill=G.mk[p.prov].w*p.max*CFG.medMult*(1-.15*pk('copay'));
- if(p.cash>=bill){p.cash-=bill;G.st.heal$+=bill;spent(bill);G.st.deaths++;p.medT=G.t;p.lastMed=bill;p.hp=p.max;p.recov=0;p.inv=2;p.x=G.cp.x;p.y=G.cp.y;p.hold=null;G.eshots.length=0;
-  float(p.x,p.y-30,'MEDICAL BILL -'+$$(bill),'#e5332a');tipEmit('zero');dlog('Player down: Medical Bill '+$$(bill)+', checkpoint respawn');
-  if(G.fight)startBoss(G.fight)}
+ if(p.cash>=bill){p.cash-=bill;G.st.heal$+=bill;spent(bill);G.st.deaths++;p.medT=G.t;p.lastMed=bill;p.hp=p.max;p.recov=0;p.inv=2;p.hold=null;
+  const wb=G.fight||wingOf(roomOf(p.x,p.y));cleanUp();if(wb)cleanLock(wb);
+  p.x=G.cp.x;p.y=G.cp.y;
+  float(p.x,p.y-30,'MEDICAL BILL -'+$$(bill),'#e5332a');tipEmit('zero');dlog('Player down: Medical Bill '+$$(bill)+', respawn at '+(wb?'the hub, '+wb+' wing closed for cleaning':'the checkpoint'))}
  else{p.hp=0;end('dead',bill)}}
 function punch(){const p=G.p;p.meleeCd=.4;
  if(p.hold){const it=p.hold;p.hold=null;G.thrown.push({x:p.x+p.aimx*18,y:p.y+p.aimy*18,vx:p.aimx*620,vy:p.aimy*620,it,life:.9});return}
@@ -1702,7 +1705,20 @@ function use(){if(G.tut&&tutUse())return;const p=G.p,gb=gateZone();
  if(bi>=0)p.hold=G.merch.splice(bi,1)[0]}
 function openGate(b){G.gates[b].open=true;setDoor(b,2,true)}
 function setDoor(b,i,o){const d=doorOf(b,i);if(!d||d.open===o)return;d.open=o;rebuildSolids()}
-function bossDown(b){const A=G.arenas[b];A.dead=true;G.fight=null;setDoor(b,3,true);const n=WORDER.filter(w=>G.arenas[w].dead).length;
+/* CLOSED FOR CLEANING: going down wipes every live enemy (the Entrance shooting targets stay) and the wing Ed went down in
+   is locked at its hub mouth. Rooms entered but not cleared, and an unfinished boss fight, go back to fresh so they re-run
+   on the way back in (cleared rooms stay cleared). The lock lifts the next time Ed goes down (and that wing locks instead)
+   or when any BOXY BROS boss is beaten. A checkpoint inside the locked wing moves to the hub. */
+function cleanUp(){cleanUnlock();G.en=G.en.filter(e=>e.type==='target');G.eshots.length=0;
+ for(const k of SEG_ROOMS){const s=G.seg[k];if(s.entered&&!s.cleared)Object.assign(s,{entered:false,wave:0,killed:0,tEnter:0,clearT:0})}
+ if(G.fight){const A=G.arenas[G.fight];if(!A.dead)A.entered=false;G.fight=null}}
+function cleanLock(b){G.clean=b;setDoor(b,0,false);
+ if(wingOf(roomOf(G.cp.x,G.cp.y))===b)G.cp={x:CPS[1][0],y:CPS[1][1]};
+ head(b,BRAND[b].name+' WING CLOSED FOR CLEANING // MANAGEMENT APOLOGISES FOR THE INCONVENIENCE');
+ banner(b,b+' WING // CLOSED FOR CLEANING','Every enemy in the store has been cleared out and this wing is shut while staff mop up. It reopens if you go down again or beat a BOXY BROS boss in another wing.')}
+function cleanUnlock(why){const b=G.clean;if(!b)return;G.clean=null;setDoor(b,0,true);dlog(b+' wing reopened'+(why?' ('+why+')':''));
+ if(why)head(b,BRAND[b].name+' WING REOPENED // FLOORS DRY, SHELVES RESTOCKED')}
+function bossDown(b){const A=G.arenas[b];A.dead=true;G.fight=null;setDoor(b,3,true);cleanUnlock(b+' boss beaten');const n=WORDER.filter(w=>G.arenas[w].dead).length;
  head(b,'BOXY BROS '+BRAND[b].name+' FRANCHISE LIQUIDATED // '+n+' OF 4 LOCATIONS CLOSED');
  banner(b,'ROOM '+b+' ARENA CLEAR // '+(n<4?n+' OF 4 WINGS':'ALL WINGS CLEAR'),n<4?'The arena door is open. Head back to the hub for the next wing.':'Every franchise is down. Leave by the Street door in the Entrance to settle up and keep your loot.')}
 function dash(){const p=G.p,c=cardOf('RED');if(!c||p.dashCd>0)return;const w=G.mk.RED.w,pw=power(c),bd=pk('backdraft');
@@ -2211,7 +2227,13 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
    cx.fillStyle=ART.shelf;cx.fillRect(r.x+ox,r.y+oy,r.w,r.h);cx.strokeStyle='#0d0d0d';cx.lineWidth=4;cx.strokeRect(r.x+2+ox,r.y+2+oy,r.w-4,r.h-4);
    cx.fillStyle=ART.tag;if(r.w>=r.h){for(let x=r.x+14;x<r.x+r.w-14;x+=26)cx.fillRect(x+ox,r.y+r.h-9+oy,7,4)}else{for(let y=r.y+14;y<r.y+r.h-14;y+=26)cx.fillRect(r.x+r.w-9+ox,y+oy,4,7)}} // shelf-edge price tags
   else{cx.fillStyle=r.stock>0?BRAND[r.b].acc:'#444';cx.fillRect(r.x+6,r.y+6,r.w,r.h);cx.fillStyle=r.stock>0?BRAND[r.b].col:'#777';cx.fillRect(r.x,r.y,r.w,r.h);if(r.stock>0){const lit=signLit(r.b);if(lit<1){cx.fillStyle='rgba(13,13,13,'+((1-lit)*.55).toFixed(3)+')';cx.fillRect(r.x,r.y,r.w,r.h)}}cx.strokeStyle='#0d0d0d';cx.lineWidth=4;cx.strokeRect(r.x,r.y,r.w,r.h);cx.fillStyle='#0d0d0d';cx.font=bfont(r.b,14);cx.textAlign='center';cx.fillText(r.kind.toUpperCase(),r.x+r.w/2,r.y+22);cx.font='700 11px "Space Mono",monospace';cx.fillText(r.stock>0?$$(vendPrice(r))+' x'+r.stock:'SOLD OUT',r.x+r.w/2,r.y+40);cx.textAlign='left'}}
- for(const d of G.world.doors){if(d.open)continue;const gate=d.gate,gs=G.gates[d.b];cx.fillStyle=gate?'#ff2fb0':'#f5b800';cx.fillRect(d.x,d.y,d.w,d.h);cx.strokeStyle='#0d0d0d';cx.lineWidth=4;cx.save();cx.beginPath();cx.rect(d.x,d.y,d.w,d.h);cx.clip();for(let x=d.x-d.h;x<d.x+d.w;x+=20){cx.beginPath();cx.moveTo(x,d.y+d.h);cx.lineTo(x+d.h,d.y);cx.stroke()}cx.restore();cx.strokeRect(d.x,d.y,d.w,d.h);
+ for(const d of G.world.doors){if(d.open)continue;
+  if(d.clean){cx.fillStyle='#ece8df';cx.fillRect(d.x,d.y,d.w,d.h);cx.save();cx.beginPath();cx.rect(d.x,d.y,d.w,d.h);cx.clip();cx.strokeStyle='#f5b800';cx.lineWidth=10;for(let x=d.x-d.h;x<d.x+d.w;x+=28){cx.beginPath();cx.moveTo(x,d.y+d.h);cx.lineTo(x+d.h,d.y);cx.stroke()}cx.restore();cx.strokeStyle='#0d0d0d';cx.lineWidth=4;cx.strokeRect(d.x,d.y,d.w,d.h);
+   const mx=d.x+d.w/2,my=d.y+d.h/2,hx=HUB.x+HUB.w/2,hy=HUB.y+HUB.h/2,L=hyp(hx-mx,hy-my)||1,tx=mx+(hx-mx)/L*230,ty=my+(hy-my)/L*230;
+   cx.fillStyle='#0d0d0d';cx.fillRect(tx-178,ty-34,364,66);cx.fillStyle='#f4f1e8';cx.fillRect(tx-182,ty-38,364,66);cx.strokeStyle='#0d0d0d';cx.lineWidth=3;cx.strokeRect(tx-182,ty-38,364,66);
+   cx.fillStyle='#f5b800';cx.beginPath();cx.moveTo(tx-150,ty-28);cx.lineTo(tx-168,ty+6);cx.lineTo(tx-132,ty+6);cx.closePath();cx.fill();cx.stroke();
+   cx.fillStyle='#0d0d0d';cx.textAlign='center';cx.font='900 18px "Archivo Black",sans-serif';cx.fillText('CLOSED FOR CLEANING',tx+14,ty-8);cx.font='700 12px "Space Mono",monospace';cx.fillText('reopens when you go down or beat a boss',tx+14,ty+14);cx.textAlign='left';continue}
+  const gate=d.gate,gs=G.gates[d.b];cx.fillStyle=gate?'#ff2fb0':'#f5b800';cx.fillRect(d.x,d.y,d.w,d.h);cx.strokeStyle='#0d0d0d';cx.lineWidth=4;cx.save();cx.beginPath();cx.rect(d.x,d.y,d.w,d.h);cx.clip();for(let x=d.x-d.h;x<d.x+d.w;x+=20){cx.beginPath();cx.moveTo(x,d.y+d.h);cx.lineTo(x+d.h,d.y);cx.stroke()}cx.restore();cx.strokeRect(d.x,d.y,d.w,d.h);
   if(gate&&gs.started){cx.fillStyle='#0d0d0d';cx.font='900 22px "Archivo Black",sans-serif';cx.textAlign='right';cx.fillText(Math.ceil(gs.t)+'s',d.x-10,d.y-10);cx.textAlign='left'}}
  if(G.tut)tutDraw();
  // merch
@@ -2869,7 +2891,7 @@ function showStart(){paused=true;
  <li>A nudge skips that brand's next sine and momentum step, but recovery drift still applies.</li>
  <li>BANK cash is $300, not the $1000 test value, so heal bills and APR can push you into Sudden Death. Any charge that takes cash negative triggers it.</li>
  <li>Card abilities bill the currently selected card at the ability brand's Worth x $10; each ability's power still follows its own card's credit used. At the selected card's limit the charge goes to BANK.</li>
- <li>Loans, debt collectors, Fence and Hoard are stubbed. At 0 HP you pay the Medical Bill and respawn at the checkpoint, or the run ends. Pocketed loot is valued at Settlement but not sold.</li>
+ <li>Loans, debt collectors, Fence and Hoard are stubbed. At 0 HP you pay the Medical Bill, every enemy is cleared out, the wing you went down in closes for cleaning (until your next death or a boss kill) and you respawn at a checkpoint outside it, or the run ends. Pocketed loot is valued at Settlement but not sold.</li>
  <li>BOXY BROS are treated as GRN-primary. Director runs Kill and Drain only; Trick and Taunt need traps and routing.</li>
  <li>Pay-to-pass upgrade: Kill gives enemies +15% damage, Drain cuts kill payouts 15%. Performance bonus is multiplied by 1 + LoanTotal / 100.</li></ul></details>
  `;
@@ -2954,7 +2976,7 @@ const TIPS={
  paper:{t:'The Morning Paper',b:'The whole day is set when you wake up. Each tile is a brand\'s opening price per round; ▲ or ▼ marks that brand\'s market event today. You get the brand and direction, never the trigger or the place: look for brand-colored signals in the store. Set your loadout, Tag Bench and heal provider here before you go in.'},
  gate:{t:'Pay to pass',b:'A pay gate just opened its window. Pay the fee now to walk through, or wait and it opens free when the timer runs out. Every fee goes into the BOXY BROS\' upgrade pool and buys the store a free upgrade, so paying makes the rest of the day harder.'},
  sd:{t:'Sudden Death',b:'Your cash is below $0, from a heal bill or card APR. While you\'re negative, the next hit takes you straight to 0 HP, and the debt grows every market tick. Get back to $0 or more (rebates, smashing merch) and it lifts.'},
- zero:{t:'Medical Bill',b:'You hit 0 HP. Your heal provider charged a Medical Bill to your cash and you respawned at the last checkpoint; a boss fight starts over. The bill follows your provider\'s Worth. If your cash can\'t cover it, the run ends and the cash you were carrying is lost.'},
+ zero:{t:'Medical Bill',b:'You hit 0 HP. Your heal provider charged a Medical Bill to your cash. Every enemy was cleared out and the wing you went down in is closed for cleaning until you go down again or beat a boss. You respawned at the last checkpoint outside it, and rooms you had not cleared start over. The bill follows your provider\'s Worth. If your cash can\'t cover it, the run ends and the cash you were carrying is lost.'},
  settle:{t:'Settlement',b:'The walk home is a transaction, not a fight. Your performance bonus goes to Savings. Leaving before all four wings are clear forfeits the loot bag.'},
  runover:{t:'Run over',b:'0 HP with less cash than the Medical Bill ends the run. The cash you were carrying is lost and the performance bonus is forfeit.'}};
 const TIP_ORDER=['paper','gate','sd','zero','settle','runover'];

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-28 (branch `cleaning-lockdown`): death wipes enemies, wing closes for cleaning
+- Going down (with the Medical Bill covered) now deletes every live enemy in the store. The Entrance shooting targets stay. Enemy shots are cleared.
+- The wing Ed went down in is **closed for cleaning**: a yellow-striped barrier drops across its hub entrance, with a CLOSED FOR CLEANING sign on the hub side, a ticker headline and a banner. If the checkpoint was inside that wing, Ed respawns in the hub.
+- The lock lifts the next time Ed goes down (and the wing he goes down in locks instead, if any), or when any BOXY BROS boss is beaten.
+- Rooms entered but not cleared, in any wing, go back to fresh so they re-run on the way back in, rather than counting as cleared once their enemies vanish. Cleared rooms, open doors and the pay gate stay as they were. An unfinished boss fight resets and restarts on re-entry (replaces "a boss fight starts over" on respawn).
+- A courier carrying a market event is deleted with everything else, so that event expires.
+- Medical Bill first-time notice and the help text updated to match.
+
 ## 2026-11-28 (branch `music-tracks`): music tracks
 - Added nine FLOW Music tracks under `assets/music/`: one hub/corridor track plus an explore and a combat track for each brand (GLD, RED, BLU, GRN). Files are named `<brand>_<explore|combat>_<title>.mp3`; `assets/music/README.md` maps each file to its slot.
 - Brand Wings plays them. The hub track plays in the Hub, Entrance, Street, menus and Orientation; each wing plays its brand's explore track; combat switches to that brand's combat track while the current wing room is entered but not cleared, a boss arena is live, or an enemy can see Ed. Combat starts at once and holds for 4 s after the fight ends so stragglers don't flicker it. Tracks crossfade over 1.5 s, and a faded-out track pauses and picks up where it left off. Paused screens, the draft and menus duck the music to 35%. Music starts on the first key or click (browser autoplay rule).
