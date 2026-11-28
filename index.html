@@ -469,6 +469,12 @@ const CFG_DEF=[
 ['bloodHit','Blood speckles per hit (most)',5,'I'],
 ['bloodDeath','Death splotch radius (x enemy radius)',2.2,'I'],
 ['mosDetail','Floor detail: 0 = flat tones, 1 = quiet (ads only in the mosaics, low contrast), 2 = busy (every tile printed)',1,'I'],
+['Music'],
+['musOn','Music on (0 / 1)',1,'I'],
+['musVol','Music volume',.45,'I'],
+['musFade','Crossfade time between tracks (s)',1.5,'I'],
+['musHold','Combat music holds this long after the fight ends (s)',4,'I'],
+['musDuck','Music level while paused or in menus (x volume)',.35,'I'],
 ['Gun audio (Round Foundry)'],
 ['sfxOn','Gun audio on (0 / 1)',1,'I'],
 ['sfxVol','Gun audio volume',.5,'I'],
@@ -2098,7 +2104,42 @@ function padPoll(){const g=padGet();if(!g){if(GP.fire){IN.fire=false;GP.fire=fal
 addEventListener('gamepadconnected',e=>{if(e.gamepad.mapping!=='standard')console.warn('Gamepad without standard mapping:',e.gamepad.id)});
 cv.addEventListener('mousemove',()=>{if(GP.on){GP.on=false;document.body.classList.remove('pad')}});
 
-function frame(ts){requestAnimationFrame(frame);const now=ts/1000,dt=Math.min(1/30,now-(frame.l||now));frame.l=now;padPoll();tipPump();
+/* ================= MUSIC =================
+   Nine looped FLOW Music tracks in assets/music (see the README there). The hub track plays in shared spaces, the
+   Entrance, the Street and Orientation; each wing plays its brand's explore track; combat swaps to that brand's combat
+   track. Combat = the current wing room is entered but not cleared, a boss arena is live (G.fight), or an enemy can
+   see Ed. It starts at once and holds for CFG.musHold seconds after the last of those, so stragglers don't flicker it.
+   Tracks crossfade over CFG.musFade; a faded-out track pauses and resumes where it left off. Paused screens and menus
+   duck to CFG.musDuck. Browsers block audio until the first key or click, so music starts then. Off in HEADLESS. */
+const MUS_FILES={HUB:'hub_empty-atrium-muzak',
+ GLD_x:'gld_explore_golden-prosperity-lobby',GLD_c:'gld_combat_divine-debt-collector',
+ RED_x:'red_explore_defense-contractor-ambience',RED_c:'red_combat_mechanical-brute-force',
+ BLU_x:'blu_explore_serene-mind',BLU_c:'blu_combat_grid-lock',
+ GRN_x:'grn_explore_sustainable-rhythm',GRN_c:'grn_combat_eco-frenzy-breakbeat'};
+const MUS={AC:null,master:null,tr:{},cur:'HUB',combatT:-1,unlocked:false};
+function musInit(){if(HEADLESS||MUS.AC)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+ MUS.AC=new C();MUS.master=MUS.AC.createGain();MUS.master.gain.value=0;MUS.master.connect(MUS.AC.destination);
+ for(const k in MUS_FILES){const el=new Audio('assets/music/'+MUS_FILES[k]+'.mp3');el.loop=true;el.preload=k==='HUB'?'auto':'metadata';
+  const g=MUS.AC.createGain();g.gain.value=0;MUS.AC.createMediaElementSource(el).connect(g);g.connect(MUS.master);MUS.tr[k]={el,g,v:0}}}
+function musUnlock(){if(HEADLESS)return;musInit();if(!MUS.AC)return;if(MUS.AC.state!=='running')MUS.AC.resume();MUS.unlocked=true}
+if(!HEADLESS)for(const ev of['keydown','mousedown','pointerdown','touchstart'])addEventListener(ev,musUnlock,{passive:true});
+function musFight(){if(!G||G.over||G.tut)return false;if(G.fight)return true;
+ const s=G.seg&&G.seg[G.room];if(s&&s.entered&&!s.cleared)return true;
+ for(const e of G.en)if(!e.dead&&e.see&&e.type!=='target')return true;return false}
+function musPick(dt){if(!G||G.over||G.tut)return'HUB';
+ if(musFight())MUS.combatT=CFG.musHold;else if(MUS.combatT>0)MUS.combatT-=dt;
+ const r=ROOMS[G.room],b=G.fight||(r&&r.b);if(!b)return'HUB';
+ return b+(MUS.combatT>0?'_c':'_x')}
+function musStep(dt){if(!MUS.AC||!MUS.unlocked)return;
+ const on=CFG.musOn&&!document.hidden,want=on?musPick(dt):null;MUS.cur=want;
+ const live=G&&!paused&&!G.over&&!G.draft;
+ MUS.master.gain.value=CFG.musVol*(live?1:CFG.musDuck);
+ const r=dt/Math.max(.05,CFG.musFade);
+ for(const k in MUS.tr){const t=MUS.tr[k],tgt=k===want?1:0;
+  t.v=t.v<tgt?Math.min(tgt,t.v+r):Math.max(tgt,t.v-r);t.g.gain.value=t.v*t.v;
+  if(t.v>0&&t.el.paused)t.el.play().catch(()=>{});else if(t.v<=0&&!t.el.paused)t.el.pause()}}
+
+function frame(ts){requestAnimationFrame(frame);const now=ts/1000,dt=Math.min(1/30,now-(frame.l||now));frame.l=now;padPoll();tipPump();musStep(dt);
  if(G&&!paused&&!G.over){IN.ax=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);IN.ay=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);
   if(GP.on&&GP.L&&GP.L[2]>0&&!IN.ax&&!IN.ay){IN.ax=GP.L[0];IN.ay=GP.L[1]}
   if(GP.on){IN.mx=G.p.x+GP.ax*180;IN.my=G.p.y+GP.ay*180}else{IN.mx=msx/SC+camX;IN.my=msy/SC+camY}let sd=dt;if(G.hitstop>0){G.hitstop-=dt;sd=dt*.12}step(sd)}

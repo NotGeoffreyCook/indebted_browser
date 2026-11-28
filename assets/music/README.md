@@ -2,7 +2,7 @@
 
 Generated with FLOW Music (2026-11-28). Each brand has an explore track (a wing, outside a fight) and a combat track (room lockdown). Each brand's pair shares a key so the two can crossfade when a fight starts.
 
-Not wired into the game yet.
+Played by Brand Wings (`index.html`, the MUSIC block): the hub track in shared spaces, the Entrance, the Street, menus and Orientation; a wing's explore track inside that wing; its combat track while a wing room is uncleared, a boss arena is live, or an enemy can see Ed (holds 4 s after). Tunables in the Tuning panel's Music section.
 
 | File | Slot | Title | Length | Key / BPM (prompted) |
 | --- | --- | --- | --- | --- |
