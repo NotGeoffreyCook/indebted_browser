@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-28 (branch `music-tracks`): music tracks
+- Added nine FLOW Music tracks under `assets/music/`: one hub/corridor track plus an explore and a combat track for each brand (GLD, RED, BLU, GRN). Files are named `<brand>_<explore|combat>_<title>.mp3`; `assets/music/README.md` maps each file to its slot.
+- Brand Wings plays them. The hub track plays in the Hub, Entrance, Street, menus and Orientation; each wing plays its brand's explore track; combat switches to that brand's combat track while the current wing room is entered but not cleared, a boss arena is live, or an enemy can see Ed. Combat starts at once and holds for 4 s after the fight ends so stragglers don't flicker it. Tracks crossfade over 1.5 s, and a faded-out track pauses and picks up where it left off. Paused screens, the draft and menus duck the music to 35%. Music starts on the first key or click (browser autoplay rule).
+- New Tuning section **Music**: `musOn`, `musVol` (0.45), `musFade` (1.5 s), `musHold` (4 s), `musDuck` (0.35). Separate from gun audio; `sfxOn` doesn't mute music.
+
 ## 2026-11-28: Ed walk cycle
 - Ed now has legs: two black boots on grey exoskeleton shins stride out from under the body along the direction of travel, after OTXO. The stride follows movement, not aim, so strafing and backpedalling read. Cadence comes from distance covered (so GLD sprint and slowdowns change it on their own); feet settle side by side when he stops; legs tuck while airborne and don't stride on teleports. Tunables in `WALK` (stride, cycle length, hip width, foot size).
 
