@@ -12,7 +12,7 @@ Open any `index.html` in a browser. Each one is a single self-contained file wit
 
 | Path | What it is |
 |---|---|
-| `index.html` | **Brand Wings**: Hub-and-wings store level (the main browser build): an Entrance start, a central hub, and four 4-room brand wings (GLD, RED, BLU, GRN), each with its own pay gate, brand machines and arena. Has ad-tile floor mosaics tied to the market, brand-coloured enemy blood, gun audio from the [Round Foundry](https://claude.ai/artifact/8rHE8riRRzJBGAPc8kXxbN) synth bench, an Orientation tutorial (rooms 1-4) and first-time notices. Graphic Realism art pass and per-brand display fonts ported from the Store Slice |
+| `index.html` | **Brand Wings**: Hub-and-wings store level (the main browser build): an Entrance start, a central hub, and four brand stores (GLD, RED, BLU, GRN), each a Free Sample room, four combat rooms with tag add-on rooms between them (the last shows the boss file), brand machines and a boss. Has ad-tile floor mosaics tied to the market, brand-coloured enemy blood, gun audio from the [Round Foundry](https://claude.ai/artifact/8rHE8riRRzJBGAPc8kXxbN) synth bench, an Orientation tutorial (rooms 1-4) and first-time notices. Graphic Realism art pass and per-brand display fonts ported from the Store Slice |
 
 ## Earlier prototypes (`prototypes/`)
 

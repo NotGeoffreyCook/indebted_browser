@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-11-29 (branch `store-structure`): store layout re-tool, tag rooms replace the level-up draft
+Spec: `claude/store_structure_v1` in the Production Management project.
+- **Every wing is now a store:** FREE SAMPLE -> C1 -> ADD-ONS 1 -> C2 -> ADD-ONS 2 -> C3 -> ADD-ONS 3 -> C4 -> ADD-ONS 4 (boss file) -> BOSS. Each brand gets a new fourth combat room (GLD The Collection Plate, RED Press Shop, BLU Data Centre, GRN Cold Storage) with its own two waves; the old arena is now the boss room. The world is wider (everything shifted +2800 x and y) to fit the longer wings; the minimap now shows a window around Ed.
+- **Free Sample room:** three tags of the store's brand on plinths. Take one (E, free) and the other two lock for the day, including after a death. The HUB door locks behind you once you're in; paying the HUB door fee (`hubFee`, x1.5 at Director tier 3) opens it and feeds the boss.
+- **Add-on rooms:** three tags from all four brands, each priced tag brand Worth x `tagShopK` x width and billed to the selected card. Buy any or all. Bought and sampled tags go to the **inventory** (the gun's stock; **I** shows it) and stay with the gun across days. Each add-on room has a **workbench** (E) that opens the Tag Bench mid-run to install them; parts and ammo still change at the morning paper.
+- **Boss file:** in ADD-ONS 4 a panel shows the BOXY BROS' literal stats (HP, hit, speed, rebate), the upgrade pool and every upgrade your fees bought. It updates live.
+- **Pay to pass:** now on every combat room's exit door. Paying (`gateFee`, at the exit) skips the room and removes its enemies; the fee feeds the boss and buys a Director upgrade. The PayWindow timer (and `gateWindow`) is gone.
+- **After the boss:** a RIDE kiosk by the boss room door (`rideFee`) takes you to the hub, or walk back (the HUB door opens free). Once you're back in the hub that store **closes for the day** (CLOSED sign, can't be re-run, contracts included).
+- **Death in a store** (replaces CLOSED FOR CLEANING): every enemy is cleared, that store resets (rooms, doors, add-on stock, merch and shelves) and you respawn in its Free Sample room. The sample stays taken; inventory and installed tags are kept.
+- **Level-up draft removed:** spending no longer levels cards in the store (cards will tier up at the morning paper, `claude/card_upgrades_v1`). Draft code is still in the file but never opens. The HUD's PERKS line now shows installed / inventory tag counts.
+- Tag Bench: the free catalog is hidden unless `tagCatalog` is 1 (sandbox). New first-time notice: Free Sample. Pay to pass and Medical Bill notices rewritten.
+- New Tuning section **Store layout**: `tagShopK` (100), `hubFee` (80), `rideFee` (40), `tagCatalog` (0).
+
 ## 2026-11-28 (branch `cleaning-lockdown`): death wipes enemies, wing closes for cleaning
 - Going down (with the Medical Bill covered) now deletes every live enemy in the store. The Entrance shooting targets stay. Enemy shots are cleared.
 - The wing Ed went down in is **closed for cleaning**: a yellow-striped barrier drops across its hub entrance, with a CLOSED FOR CLEANING sign on the hub side, a ticker headline and a banner. If the checkpoint was inside that wing, Ed respawns in the hub.
