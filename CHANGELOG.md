@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 (branch `red-dash-shove`): the RED dash shoves shelves and crushes
+- **Ramming a shelf ends the dash and shoves it.** Below 100% RED card power it's the old nudge. From 100% up the shelf slides for real: `shoveD1` 60 px at 100%, `shoveD2` 120 px at 200%, `shoveDMax` 200 px at max power. Heavy shelves go as little as half as far. Merch spills off the shelf and the screen shakes. Ed no longer tunnels through shelves at dash speed.
+- **A shoved shelf stays where it lands** (no spring back to its spot) until the store resets on a death. It stops on walls, closed doors, other shelves and **door gaps**, so it can't block a doorway. The pathing grid updates once it stops.
+- **Crush:** a shoved shelf carries enemies in its path. If it pins an enemy against something solid while moving faster than `crushSpd` (60 px/s): enemies up to `crushMass` (1.4; Temps, rushers, ranged, buffers, flankers, dropshippers) are **CRUSHED**, which counts as a normal kill with its rebate. Heavier ones (tanks, bosses) take `crushDmg`, get stunned for 1 s, and stop the shelf (**PINNED**).
+- New Tuning values: `shoveD1`, `shoveD2`, `shoveDMax`, `crushSpd`, `crushMass`, `crushDmg`.
+
 ## 2026-11-29 (branch `card-upgrades`): card tiers and perks at the morning paper
 Spec: `claude/card_upgrades_v1` in the Production Management project.
 - New morning paper section **Card upgrades**. Each card goes from tier 1 to 5. A tier-up costs `tierCost` x next tier x the brand's opening Worth, paid from **Savings**. It raises the limit (`cardLimit` x 1 / 1.5 / 2 / 3 / 4) and slows the Valued Customer fill (0.50 down to 0.30), and you pick one of that brand's six perks (some need tier 3).

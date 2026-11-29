@@ -459,6 +459,12 @@ const CFG_DEF=[
 ['shelfFric','Shelf slide friction (per s)',6,'I'],
 ['shelfMax','Max shelf drift from its spot (px)',36,'I'],
 ['shelfSpill','Impact that knocks an item off a shelf',700,'I'],
+['shoveD1','RED dash shelf shove at 100% power (px of slide)',60,'I'],
+['shoveD2','RED dash shelf shove at 200% power (px)',120,'I'],
+['shoveDMax','RED dash shelf shove at max power (px)',200,'I'],
+['crushSpd','Shelf speed that crushes a pinned enemy (px/s)',60,'I'],
+['crushMass','Heaviest enemy a shelf crushes outright (mass; tank 3.5)',1.4,'I'],
+['crushDmg','Damage to a pinned enemy too heavy to crush',60,'I'],
 ['Director'],
 ['budgetStart','LevelBudget at start',60,'I'],
 ['budgetRate','BudgetReplenishRate (/s)',3,'I'],
@@ -1251,7 +1257,7 @@ function newRun(opts){
  if(opts.tut)G.cup=freshCardUps();
  G.world=opts.tut?tutWorld():buildWorld();G.merch=opts.tut?tutMerch():buildMerch(rng);
  if(!opts.tut){const a=G.world.evs.GLD,c=G.world.evs.BLU;G.merch.push({x:a[0],y:a[1],s:'M',b:'GLD',ev:G.events[0]},{x:c[0],y:c[1],s:'M',b:'BLU',ev:G.events[2]})}
- G.shelves=G.world.walls.filter(r=>r.k==='shelf');for(const r of G.shelves){r.hx=r.x;r.hy=r.y;r.vx=r.vy=r.rat=0;r.m=CFG.shelfMass*r.w*r.h/2500}
+ G.shelves=G.world.walls.filter(r=>r.k==='shelf');for(const r of G.shelves){r.hx=r.ox=r.x;r.hy=r.oy=r.y;r.vx=r.vy=r.rat=0;r.shove=false;r.m=CFG.shelfMass*r.w*r.h/2500}
  for(const it of G.merch){let b=null,bd=30;for(const r of G.shelves){const d=rectDist(it.x,it.y,r);if(d<bd){bd=d;b=r}}it.sh=b}
  G.shelfMoved=0;G.bakeT=0;
  if(opts.tut)tutInit();
@@ -1592,12 +1598,32 @@ function shelfHit(o){for(const r of G.shelves)if(rectDist(o.x,o.y,r)<o.r)return 
 function jolt(r,n0,n1,J,ox,oy){if(!r||J<=0)return;r.vx-=n0*J/r.m;r.vy-=n1*J/r.m;r.rat=Math.max(r.rat,Math.min(.35,J/2500));
  if(J>CFG.shelfSpill){let b=-1,bd=1e9;for(let i=0;i<G.merch.length;i++){const it=G.merch[i];if(it.sh!==r||it.ev||it.pl)continue;const d=hyp(it.x-ox,it.y-oy);if(d<bd){bd=d;b=i}}
   if(b>=0){const it=G.merch[b];float(it.x,it.y-14,'KNOCKED OFF','#ff2fb0');smash(it);G.merch.splice(b,1)}}}
+/* RED dash shove (2026-11-29): above 100% card power a dash slides a shelf for real (60 / 120 / 200 px at 100% / 200% / max,
+   less for heavy shelves). A shoved shelf is free of its home tether, stops on walls, closed doors, door gaps and other shelves,
+   carries enemies in its path, and crushes a small enemy it pins against something solid. It stays where it lands. */
+function shoveShelf(r,dx,dy,pw,mx){
+ if(pw<1){jolt(r,-dx,-dy,CFG.punchKb*1.5,r.x+r.w/2,r.y+r.h/2);return}
+ const D=mx?CFG.shoveDMax:pw>=2?CFG.shoveD2:CFG.shoveD1+(CFG.shoveD2-CFG.shoveD1)*(pw-1),v0=D*CFG.shelfFric*clamp(10/r.m,.5,1);
+ r.shove=true;jolt(r,-dx,-dy,r.m*v0,r.x+r.w/2,r.y+r.h/2);r.rat=.35;G.shake=Math.max(G.shake||0,mx?8:5);
+ float(r.x+r.w/2,r.y-12,mx?'SHOVE!':'SHOVE','#FF3B2F')}
+function shelfBlocked(r,x,y){const ov=s=>x<s.x+s.w-1&&x+r.w>s.x+1&&y<s.y+s.h-1&&y+r.h>s.y+1;
+ if(x<0||y<0||x+r.w>W||y+r.h>HT)return true;for(const s of G.solids)if(s!==r&&ov(s))return true;for(const g of G.world.gaps)if(ov(g))return true;return false}
+function crushHit(e,r,spd,dx,dy){const u=hyp(dx,dy)||1;
+ if(!e.boss&&e.type!=='target'&&massOf(e)<=CFG.crushMass){G.st.crush=(G.st.crush||0)+1;float(e.x,e.y-e.r-18,'CRUSHED','#FF3B2F');G.shake=Math.max(G.shake||0,8);if(CFG.hitstop)G.hitstop=Math.max(G.hitstop,.06);
+  bleed(e,{dx:dx/u,dy:dy/u},40);e.hp=0;kill(e,{dx:dx/u,dy:dy/u,crush:true});return true}
+ damageEnemy(e,CFG.crushDmg*Math.min(2,spd/300),{dx:dx/u,dy:dy/u});e.stun=Math.max(e.stun||0,1);float(e.x,e.y-e.r-18,'PINNED','#FF3B2F');r.vx=r.vy=0;return false}
+function shelfSweep(r,dx,dy){const spd=hyp(r.vx,r.vy);
+ for(const e of G.en){if(e.dead||e.type==='target'||rectDist(e.x,e.y,r)>=e.r)continue;
+  const o={x:e.x+dx,y:e.y+dy},pin=G.solids.some(s=>s!==r&&rectDist(o.x,o.y,s)<e.r*.6);
+  if(pin&&spd>CFG.crushSpd){crushHit(e,r,spd,dx,dy);if(!r.vx&&!r.vy)return;continue}
+  e.x=o.x;e.y=o.y;e.kx=e.ky=0}} // carried along by the shelf, not flung (a fling would wall-slam it before the crush reads)
 function updShelves(dt){const f=Math.exp(-CFG.shelfFric*dt),M=CFG.shelfMax;
- for(const r of G.shelves){if(r.rat>0)r.rat-=dt;if(!r.vx&&!r.vy)continue;
-  const nx=clamp(r.x+r.vx*dt,r.hx-M,r.hx+M),ny=clamp(r.y+r.vy*dt,r.hy-M,r.hy+M),dx=nx-r.x,dy=ny-r.y;
-  if(nx===r.hx-M||nx===r.hx+M)r.vx=0;if(ny===r.hy-M||ny===r.hy+M)r.vy=0;
-  r.x=nx;r.y=ny;for(const it of G.merch)if(it.sh===r){it.x+=dx;it.y+=dy}
-  G.shelfMoved+=Math.abs(dx)+Math.abs(dy);r.vx*=f;r.vy*=f;if(hyp(r.vx,r.vy)<1)r.vx=r.vy=0}
+ for(const r of G.shelves){if(r.rat>0)r.rat-=dt;if(!r.vx&&!r.vy)continue;let nx,ny;
+  if(r.shove){nx=r.x+r.vx*dt;ny=r.y+r.vy*dt;if(shelfBlocked(r,nx,r.y)){nx=r.x;r.vx=0}if(shelfBlocked(r,nx,ny)){ny=r.y;r.vy=0}}
+  else{nx=clamp(r.x+r.vx*dt,r.hx-M,r.hx+M);ny=clamp(r.y+r.vy*dt,r.hy-M,r.hy+M);if(nx===r.hx-M||nx===r.hx+M)r.vx=0;if(ny===r.hy-M||ny===r.hy+M)r.vy=0}
+  const dx=nx-r.x,dy=ny-r.y;r.x=nx;r.y=ny;for(const it of G.merch)if(it.sh===r){it.x+=dx;it.y+=dy}
+  if(r.shove&&(dx||dy))shelfSweep(r,dx,dy);
+  G.shelfMoved+=Math.abs(dx)+Math.abs(dy);r.vx*=f;r.vy*=f;if(hyp(r.vx,r.vy)<1){r.vx=r.vy=0;if(r.shove){r.shove=false;r.hx=r.x;r.hy=r.y;rebuildSolids()}}}
  G.bakeT-=dt;if(G.shelfMoved>6&&G.bakeT<=0){G.shelfMoved=0;G.bakeT=.5;rebuildSolids()}} // re-bake the pathing grid as shelves drift
 function slideO(o,dt,m){const ex=o.x+o.vx*dt,ey=o.y+o.vy*dt;o.x=ex;o.y=ey;const sh=shelfHit(o);collide(o);const nx=o.x-ex,ny=o.y-ey,c=hyp(nx,ny);if(c<.3)return null;
  const n=[nx/c,ny/c],vn=o.vx*n[0]+o.vy*n[1];if(sh&&vn<0)jolt(sh,n[0],n[1],-vn*(m||1),o.x,o.y);return n}
@@ -1823,7 +1849,7 @@ function resetStore(b){const A=G.arenas[b],S=G.stores[b];if(A.dead)return;A.ente
  for(const d of G.world.doors)if(d.b===b)d.open=d.i===0?false:!d.pay;S.exitPaid=false;
  for(const s of G.world.shops||[])if(s.b===b&&s.kind==='tag')for(const it of s.items)it.sold=false;
  G.merch=G.merch.filter(it=>it.ev||wingOf(roomOf(it.x,it.y))!==b);
- for(const r of G.shelves)if(wingOf(roomOf(r.hx+r.w/2,r.hy+r.h/2))===b){r.x=r.hx;r.y=r.hy;r.vx=r.vy=r.rat=0}
+ for(const r of G.shelves)if(wingOf(roomOf(r.ox+r.w/2,r.oy+r.h/2))===b){r.x=r.hx=r.ox;r.y=r.hy=r.oy;r.vx=r.vy=r.rat=0;r.shove=false}
  for(const it of buildMerch(mulberry32(EDITION+977*(G.st.deaths+1)),b)){let sh=null,bd=30;for(const r of G.shelves){const d=rectDist(it.x,it.y,r);if(d<bd){bd=d;sh=r}}it.sh=sh;G.merch.push(it)}
  rebuildSolids();head(b,BRAND[b].name+' STORE RESET // SHELVES RESTOCKED, FREE SAMPLES STILL "OUT OF STOCK"')}
 function use(){if(G.tut&&tutUse())return;const p=G.p,broke=()=>float(p.x,p.y-26,'INSUFFICIENT FUNDS','#e5332a');
@@ -1845,7 +1871,11 @@ function dash(){const p=G.p,c=cardOf('RED');if(!c)return;let bank=false;if(p.das
  abilityCharge(G.cards[p.sel],w*CFG.abilityK);
  let dx=IN.ax,dy=IN.ay;const l=hyp(dx,dy);if(l<.1){dx=p.aimx;dy=p.aimy}else{dx/=l;dy/=l}
  const mx=maxed(c),dist=(80+120*pw)*(cp('afterburner')?1.25:1),dmg=(12+28*pw)*(1+.25*bd),hit=new Set(),x0=p.x,y0=p.y;
- for(let i=0;i<10;i++){p.x+=dx*dist/10;p.y+=dy*dist/10;collide(p);for(const e of G.en)if(!e.dead&&!hit.has(e)&&hyp(e.x-p.x,e.y-p.y)<e.r+p.r+8){hit.add(e);knock(e,dx*(mx?900:480),dy*(mx?900:480));damageEnemy(e,dmg,{dx,dy})}}
+ let shoved=null;
+ for(let i=0;i<10&&!shoved;i++){const nx=p.x+dx*dist/10,ny=p.y+dy*dist/10,R=p.r+2;
+  // ramming a shelf ends the dash there and shoves it (no tunnelling through it at dash speed)
+  shoved=G.shelves.find(r=>segRect(p.x,p.y,nx,ny,{x:r.x-R,y:r.y-R,w:r.w+2*R,h:r.h+2*R}))||null;if(shoved){shoveShelf(shoved,dx,dy,pw,mx);collide(p)}else{p.x=nx;p.y=ny;collide(p)}
+  for(const e of G.en)if(!e.dead&&!hit.has(e)&&hyp(e.x-p.x,e.y-p.y)<e.r+p.r+8){hit.add(e);knock(e,dx*(mx?900:480),dy*(mx?900:480));damageEnemy(e,dmg,{dx,dy})}}
  if(mx){G.shake=Math.max(G.shake||0,9);G.fx.push({k:'ring',x:p.x,y:p.y,r0:10,r1:90,t:.3,T:.3,b:'RED',fill:1});blast(p.x,p.y,70,dmg*.5,'RED',true);float(p.x,p.y-40,'MAX POWER','#FF3B2F')}
  G.fx.push({k:'dash',x:x0,y:y0,x2:p.x,y2:p.y,t:.18});p.inv=Math.max(p.inv,cp('firewall')?.3:.18);if(!bank)p.dashCd=clamp(1.5*(.58/w),.5,4)*(1-.15*bd)}
 // BLU card: Zap, a short blink toward your movement (or aim). Passes shelves and bodies, never walls or closed doors.
