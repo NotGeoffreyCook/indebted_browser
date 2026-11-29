@@ -94,6 +94,13 @@ body:not(.dbg) #evp,body:not(.dbg) #map{display:none!important}
 #inv .nt,#bfile .nt{opacity:.7;margin-top:4px}
 #bfile{left:8px;top:calc(var(--tb,150px) + 110px);width:350px;padding:8px 10px;font-size:11px;line-height:1.45;display:none}
 #bfile .bft{width:100%;border-collapse:collapse;margin:5px 0}#bfile .bft td,#bfile .bft th{text-align:right;padding:1px 4px;border-bottom:1px solid #0d0d0d22}#bfile .bft td:first-child{text-align:left;font-weight:700}
+#scr .cup,.cup{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cupc{border:3px solid var(--ink);border-left:10px solid var(--c);box-shadow:inset -3px 0 0 var(--a);padding:6px 8px;font-size:11px;line-height:1.4}
+.cuh b{display:block;font-size:15px}.cuh span{display:block;font-family:'Space Mono',monospace;font-size:10px;opacity:.7;margin-bottom:4px}
+.cupk{margin:4px 0;padding:3px 0;border-top:1px dashed #0d0d0d44}.cupk button{font-size:10px;padding:1px 6px;margin-top:2px}
+.cupo{display:block;width:100%;text-align:left;margin:3px 0;font-size:11px;text-transform:none;letter-spacing:0;line-height:1.35}.cupo:disabled{opacity:.4}
+.cupc .nt{opacity:.7;margin:4px 0}
+.cupc button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 #prompt{left:50%;bottom:70px;transform:translateX(-50%);padding:6px 12px;font-weight:700;display:none;text-align:center}
 #sd{left:50%;top:calc(var(--tb,150px) + 10px);transform:translateX(-50%);padding:6px 14px;background:var(--red);color:#fff;border:3px solid var(--ink);font-family:'Archivo Black',sans-serif;display:none;animation:bl .5s steps(2) infinite}
 @keyframes bl{50%{background:var(--ink)}}
@@ -459,6 +466,10 @@ const CFG_DEF=[
 ['segExpected','ExpectedTimeAtSegment (s)',60,'I'],
 ['gateFee','Pay to pass: fee to leave a combat room before it is clear ($)',60,'I'],
 ['beltSpd','RED conveyor push (px/s)',120,'I'],['panelEvery','BETA panel swap interval (s)',9,'I'],['panelWarn','Panel swap warning (s)',1.5,'I'],
+['Card upgrades (2026-11-29)'],
+['startSavings','Savings on a fresh save ($)',1000,'I'],
+['tierCost','Card tier-up price = this x next tier x brand opening Worth ($)',400,'I'],
+['respecFee','Swap one card perk at the morning paper ($)',100,'I'],
 ['Store layout (2026-11-29)'],
 ['tagShopK','Add-on tag price = tag brand Worth x this x width ($)',100,'I'],
 ['hubFee','Free Sample room: fee to open the HUB door before the boss is down ($)',80,'I'],
@@ -577,6 +588,41 @@ const PERKS=[
 {id:'bulk',b:'GRN',n:'BULK DISCOUNT',max:4,d:'Rounds cost 8% less.'},
 {id:'bundle',b:null,n:'BUNDLE DEAL',max:2,d:'Each trigger pull fires 1 extra round. The extra round is billed too.'}];
 const PERK={};for(const q of PERKS)PERK[q.id]=q;
+/* ================= CARD UPGRADES (2026-11-29, project doc claude/card_upgrades_v1) =================
+   Cards tier 1-5, bought at the morning paper from Savings. Every tier-up raises the limit and slows the Valued Customer fill,
+   and takes one perk from that brand's six (min = lowest tier it can be taken at). Ability and Player perks work while the card
+   is in the wallet (all four always are here); Finance perks only touch their own card. Customization locks once you leave the
+   apartment (a run is under way) and unlocks at the next morning paper. */
+const TIER_LIM=[1,1.5,2,3,4],TIER_MAX=5;
+const CPERKS=[
+{id:'stride',b:'GLD',g:'Ability',n:'STRIDE PLAN',min:2,d:'Sprint bills every 2nd step instead of every step.'},
+{id:'afterglow',b:'GLD',g:'Ability',n:'AFTERGLOW',min:3,d:'Switching sprint off keeps +20% move speed for 2 s.'},
+{id:'goldstatus',b:'GLD',g:'Finance',n:'GOLD STATUS',min:2,d:'The GLD card\'s APR drops by 1.5 points (5% to 3.5%).'},
+{id:'easystreet',b:'GLD',g:'Finance',n:'EASY STREET',min:2,d:'GLD WALLET runner pays +25% per jump; no mistake fees in the first 3 s.'},
+{id:'halo',b:'GLD',g:'Player',n:'HALO',min:2,d:'Take 15% less damage while sprinting.'},
+{id:'concierge',b:'GLD',g:'Player',n:'CONCIERGE CARE',min:2,d:'With GLD as your heal provider, regen is 20% faster.'},
+{id:'afterburner',b:'RED',g:'Ability',n:'AFTERBURNER',min:2,d:'Dash distance +25%.'},
+{id:'doubledown',b:'RED',g:'Ability',n:'DOUBLE DOWN',min:3,d:'Dash gets a second charge, sharing one cooldown.'},
+{id:'hotstreak',b:'RED',g:'Finance',n:'HOT STREAK',min:2,d:'A kill within 2 s of a dash pays RED Worth x $10 off the RED card.'},
+{id:'fastlane',b:'RED',g:'Finance',n:'FAST LANE',min:2,d:'RED WALLET crossing pays +25% per lane.'},
+{id:'adrenaline',b:'RED',g:'Player',n:'ADRENALINE',min:2,d:'Getting hit gives +10% move speed for 3 s, stacking to 3.'},
+{id:'firewall',b:'RED',g:'Player',n:'FIREWALL',min:2,d:'Dashing makes you untouchable for 0.3 s.'},
+{id:'secondwind',b:'GRN',g:'Ability',n:'SECOND WIND',min:3,d:'Hop again in mid-air once (billed separately).'},
+{id:'earlybloom',b:'GRN',g:'Ability',n:'EARLY BLOOM',min:2,d:'GRN card power climbs 25% sooner along the credit bar.'},
+{id:'compound',b:'GRN',g:'Finance',n:'COMPOUND RETURNS',min:2,d:'Rebates to the GRN card within 5 s of each other pay +5% each, up to +25%.'},
+{id:'harvest',b:'GRN',g:'Finance',n:'HARVEST',min:2,d:'GRN WALLET streak bonuses pay double.'},
+{id:'softlanding',b:'GRN',g:'Player',n:'SOFT LANDING',min:2,d:'Landing from a hop knocks back nearby enemies.'},
+{id:'perennial',b:'GRN',g:'Player',n:'PERENNIAL',min:2,d:'Health keeps regenerating at 25% rate during combat.'},
+{id:'longrange',b:'BLU',g:'Ability',n:'LONG RANGE',min:2,d:'Zap distance +30%.'},
+{id:'staticwake',b:'BLU',g:'Ability',n:'STATIC WAKE',min:3,d:'Zapping stuns enemies near your starting point for 1 s.'},
+{id:'disclosure',b:'BLU',g:'Finance',n:'FULL DISCLOSURE',min:2,d:'The BLU card shows its next APR charge, the countdown and what you owe at the Walk Home.'},
+{id:'targetlock',b:'BLU',g:'Finance',n:'TARGET LOCK',min:2,d:'The BLU WALLET game runs 20% slower.'},
+{id:'clarity',b:'BLU',g:'Player',n:'CLARITY',min:2,d:'Off-screen enemies that can see you get an edge marker. Counters the flanker.'},
+{id:'staticguard',b:'BLU',g:'Player',n:'STATIC GUARD',min:2,d:'Take 20% less damage for 1 s after a Zap.'}];
+const CPERK={};for(const q of CPERKS)CPERK[q.id]=q;
+function freshCardUps(){return Object.fromEntries(['GLD','RED','BLU','GRN'].map(b=>[b,{tier:1,perks:[]}]))}
+function cp(id){return!!(G&&G.cup&&G.cup[CPERK[id].b].perks.includes(id))}
+function tierPrice(b,tier){return CFG.tierCost*tier*BRAND[b].base}
 /* Gun parts, frames and tags: data from the 3D Gameplay Slice (June tag-system spec). */
 const PXM=49,MAX_SHOTS=90,BEAM_RANGE=150*PXM; // 49 px per metre: walk speed 220 px/s = 4.5 m/s
 const PARTS={
@@ -1186,7 +1232,8 @@ function newRun(opts){
   mk:{},head:{b:'GRN',txt:'BOXY BROS ANNOUNCE "FLAGSHIP DEFENSE INITIATIVE" // SHAREHOLDERS SUPPORTIVE',n:0},heads:[],
   p:{x:CPS[0][0],y:CPS[0][1],r:12,hp:100,max:100,cash:CFG.startCash,ammo:(opts.gun||GUN_DEFAULT).ammo,prov:opts.prov||'GRN',lastHit:-99,recov:0,lastBill:0,sd:false,
      fireCd:0,meleeCd:0,dashCd:0,sprint:false,stepT:0,hold:null,bag:[],sel:0,buff:0,aimx:1,aimy:0,inv:0,moving:false,fodT:0,air:0,airT:1,hopCd:0,zapCd:0},
-  cards:['GLD','RED','BLU','GRN'].map(b=>({b,limit:CFG.cardLimit,bal:0,light:0,lv:1,xp:0})),
+  cup:JSON.parse(JSON.stringify(opts.cards||freshCardUps())),
+  cards:['GLD','RED','BLU','GRN'].map(b=>{const t=opts.tut?1:((opts.cards||{})[b]||{tier:1}).tier;return{b,limit:CFG.cardLimit*TIER_LIM[t-1],vcRate:Math.max(.1,CFG.vcRate-.05*(t-1)),tier:t,bal:0,light:0,lv:1,xp:0}}),
   gun:migrateGun(cloneGun(opts.gun||GUN_DEFAULT)),gs:{cd:0,charge:0,cycle:0,burst:0,lastFire:-9,strip:0,fanCool:0},chains:[],fragP:[],pops:[],pxp:[],loose:0,pullN:0,capS:{hits:0,store:0,t:0},frags:[],rc:[],ban:null,ghosts:[],
   perks:{},banned:new Set(),draft:null,draftQ:[],picks:[],drops:[],rebq:[],newsQ:[],runId:Math.random(),wh:{GLD:[],RED:[],BLU:[],GRN:[]},whT:0,coll:{a:0,card:0,ci:0,t:0},
   en:[],debris:[],corpses:[],blood:[],stain:new Map(),hitstop:0,shake:0,shots:[],eshots:[],thrown:[],fl:[],fx:[],spend:[],kills:[],
@@ -1201,6 +1248,7 @@ function newRun(opts){
    {b:'BLU',dir:-1,type:'pickup',txt:'ZAP PROTOTYPE "MISPLACED" // FOUNDER UNAVAILABLE FOR COMMENT'},
    {b:'GRN',dir:-1,type:'marked',txt:'GROWTH AUDIT FILED FROM STORE TERMINAL // TASK FORCE FORMED'}]};
  for(const b of BR)G.mk[b]={w:BRAND[b].base,prev:BRAND[b].base,vol:BRAND[b].vol,mom:0,liq:BRAND[b].liq,bull:false,bear:false,floor:0,skip:false,hist:[BRAND[b].base]};
+ if(opts.tut)G.cup=freshCardUps();
  G.world=opts.tut?tutWorld():buildWorld();G.merch=opts.tut?tutMerch():buildMerch(rng);
  if(!opts.tut){const a=G.world.evs.GLD,c=G.world.evs.BLU;G.merch.push({x:a[0],y:a[1],s:'M',b:'GLD',ev:G.events[0]},{x:c[0],y:c[1],s:'M',b:'BLU',ev:G.events[2]})}
  G.shelves=G.world.walls.filter(r=>r.k==='shelf');for(const r of G.shelves){r.hx=r.x;r.hy=r.y;r.vx=r.vy=r.rat=0;r.m=CFG.shelfMass*r.w*r.h/2500}
@@ -1222,13 +1270,13 @@ function dlog(s){G.dir.log.push([G.t,s])}
 function spent(a){G.spend.push([G.t,a]);G.st.spent+=a}
 function cardOf(b){return G.cards.find(c=>c.b===b)}
 // Valued Customer zone: the last vcZone of the bar fills at vcRate, so the balance owed runs past the shown limit ($500 card caps at $625).
-function capOwe(c){const z=CFG.vcZone;return c.limit*(1-z+z/CFG.vcRate)}
+function capOwe(c){const z=CFG.vcZone;return c.limit*(1-z+z/(c.vcRate||CFG.vcRate))}
 function knee(c){return(1-CFG.vcZone)*c.limit}
-function bar(c){const k=knee(c);return c.bal<=k?c.bal/c.limit:Math.min(1,1-CFG.vcZone+(c.bal-k)*CFG.vcRate/c.limit)}
+function bar(c){const k=knee(c);return c.bal<=k?c.bal/c.limit:Math.min(1,1-CFG.vcZone+(c.bal-k)*(c.vcRate||CFG.vcRate)/c.limit)}
 function inZone(c){return c.bal>knee(c)+1e-9}
 function vcCheck(c){const z=inZone(c);if(z&&!c.vc&&G.p){float(G.p.x,G.p.y-70,c.b+' CARD // VALUED CUSTOMER','#ff2fb0');G.st.vcEnter++}c.vc=z}
 function powerAt(f){const P=[[0,.25],[CFG.pw100,1],[CFG.pw200,2],[CFG.pw300,3]];let raw=CFG.powerMax;for(let i=1;i<P.length;i++)if(f<=P[i][0]){const[a,pa]=P[i-1],[b,pb]=P[i];raw=pa+(pb-pa)*(f-a)/Math.max(1e-6,b-a);break}return Math.max(.25,Math.min(CFG.powerMax,Math.floor(raw*4+1e-6)/4))}
-function power(c){return powerAt(bar(c))} // follows the bar: 25% at empty, 100% at 25% bar, 200% at 60%, 300% at 90% and above, in 25% steps
+function power(c){return powerAt(Math.min(1,bar(c)*(c.b==='GRN'&&cp('earlybloom')?1.25:1)))} // follows the bar: 25% at empty, 100% at 25% bar, 200% at 60%, 300% at 90% and above, in 25% steps
 function maxed(c){return!!c&&bar(c)>=.999}
 function pk(id){return G.perks[id]||0}
 
@@ -1684,7 +1732,8 @@ function comboTier(n){return n>=35?4:n>=20?3:n>=10?2:n>=5?1:n>=1?0:-1}
 // and it rises and falls with that brand's share price. Picking one up pays down the card you're holding; whatever's left goes to BANK cash.
 function dropCash(x,y,v){G.st.dropped$+=v;for(const d of G.drops)if(d.cash&&hyp(d.x-x,d.y-y)<18){d.v+=v;d.t=CFG.dropLife;return}G.drops.push({x,y,v,cash:true,t:CFG.dropLife})}
 function dropRebate(x,y,v,b){G.st.dropped$+=v;for(const d of G.drops)if(!d.cash&&d.b===b&&hyp(d.x-x,d.y-y)<18){d.v+=v;d.t=CFG.dropLife;return}G.drops.push({x,y,v,b,t:CFG.dropLife})}
-function postRebate(v,i){const c=G.cards[i],C=G.coll,toCard=Math.min(v,Math.max(0,c.bal)),rest=v-toCard;
+function postRebate(v,i){const c0=G.cards[i];if(c0.b==='GRN'&&cp('compound')){G.grnN=G.t-(G.grnT??-9)<5?Math.min(5,(G.grnN||0)+1):0;G.grnT=G.t;v*=1+.05*G.grnN}
+ const c=c0,C=G.coll,toCard=Math.min(v,Math.max(0,c.bal)),rest=v-toCard;
  if(toCard>0){c.bal-=toCard;c.light=.15;vcCheck(c);G.st.reb$card+=toCard;C.card+=toCard;C.ci=i}
  if(rest>0){addCash(rest);G.st.reb$cash+=rest;C.a+=rest}
  G.st.earn+=v;G.st.drop$+=v;G.bonus+=v}
@@ -1698,6 +1747,7 @@ function kill(e,src){if(e.type==='target'){e.hp=e.max;e.down=G.t+.6;pxBurst('kil
  let pay=e.pay*CMULT[Math.max(0,c.tier)]*G.dir.payMul*(1+.1*pk('prosper'))*liveW(e.b)/BRAND[e.b].base;
  if(src.s==='Positive'&&src.cost)pay+=src.cost*.25; // Positive stance: the 25% round refund now rides on the rebate
  if(pay>0)dropRebate(e.x,e.y,pay,e.b);
+ if(cp('hotstreak')&&G.t-(p.dashT??-9)<2){const rc=cardOf('RED'),v=Math.min(rc.bal,liveW('RED')*10);if(v>0){rc.bal-=v;vcCheck(rc);float(p.x,p.y-70,'HOT STREAK // RED -'+$$(v),'#FF3B2F')}}
  const b=src.b||p.ammo;let kn=CFG.killNudge*G.mk[b].liq*wgt;
  if(src.s==='Negative'){kn*=2;nudge(e.b,-CFG.rivalNudge*wgt)}
  nudge(b,kn);
@@ -1705,7 +1755,8 @@ function kill(e,src){if(e.type==='target'){e.hp=e.max;e.down=G.t+.6;pxBurst('kil
  if(e.ev&&!e.ev.fired){preventEvent(e.ev,'You stopped the marked courier before it filed.');head('GRN','AUDIT COURIER "REASSIGNED" // FILING NEVER ARRIVES')}
  if(e.boss){const o=G.en.find(x=>x.boss&&!x.dead);if(o){o.spd*=1.3;o.rage=true;head('GRN','ONE BOXY BRO DOWN // SURVIVING BROTHER "RESTRUCTURING"')}else bossDown(e.wing||G.fight)}
 }
-function hurtPlayer(d,from){const p=G.p;if(p.inv>0||p.air>0||G.over)return;if(from&&from.x!=null)p.hitA=Math.atan2(from.y-p.y,from.x-p.x);d*=G.dir.dmgMul;if(p.sd)p.hp=0;else p.hp-=d;p.lastHit=G.t;G.st.dmg+=d;G.fx.push({k:'hit',t:.15});if(p.hp<=0)zeroHP()}
+function hurtPlayer(d,from){const p=G.p;if(p.inv>0||p.air>0||G.over)return;if(from&&from.x!=null)p.hitA=Math.atan2(from.y-p.y,from.x-p.x);d*=G.dir.dmgMul;
+ if(cp('halo')&&p.sprint&&p.moving)d*=.85;if(cp('staticguard')&&G.t-(p.zapT||-9)<1)d*=.8;if(cp('adrenaline')){p.adrN=Math.min(3,(p.adrT>0?p.adrN:0)+1);p.adrT=3}if(p.sd)p.hp=0;else p.hp-=d;p.lastHit=G.t;G.st.dmg+=d;G.fx.push({k:'hit',t:.15});if(p.hp<=0)zeroHP()}
 function zeroHP(){if(G.tut){const p=G.p;p.hp=p.max;p.inv=2;p.sd=false;p.x=G.cp.x;p.y=G.cp.y;G.eshots.length=0;float(p.x,p.y-30,'ORIENTATION // NO CHARGE','#2baa4a');return}const p=G.p,bill=G.mk[p.prov].w*p.max*CFG.medMult*(1-.15*pk('copay'));
  if(p.cash>=bill){p.cash-=bill;G.st.heal$+=bill;spent(bill);G.st.deaths++;p.medT=G.t;p.lastMed=bill;p.hp=p.max;p.recov=0;p.inv=2;p.hold=null;
   // going down wipes every live enemy (the Entrance targets stay), resets the store you went down in and puts you back in its Free Sample room
@@ -1789,13 +1840,14 @@ function setDoor(b,i,o){const d=doorOf(b,i);if(!d||d.open===o)return;d.open=o;re
 function bossDown(b){const A=G.arenas[b];A.dead=true;G.fight=null;setDoor(b,BOSS_DOOR,true);setDoor(b,0,true);const n=WORDER.filter(w=>G.arenas[w].dead).length;
  head(b,'BOXY BROS '+BRAND[b].name+' FRANCHISE LIQUIDATED // '+n+' OF 4 LOCATIONS CLOSED');
  banner(b,b+' BOSS DOWN // '+(n<4?n+' OF 4 STORES':'ALL STORES BEATEN'),'Pay for a ride to the hub at the kiosk by the door, or walk back out (the HUB door is open). The '+b+' store closes for the day once you are out.'+(n<4?'':' Then leave by the Street door in the Entrance to settle up.'))}
-function dash(){const p=G.p,c=cardOf('RED');if(!c||p.dashCd>0)return;const w=G.mk.RED.w,pw=power(c),bd=pk('backdraft');
+function dash(){const p=G.p,c=cardOf('RED');if(!c)return;let bank=false;if(p.dashCd>0){if(p.dashBank>0){p.dashBank=0;bank=true}else return}else p.dashBank=cp('doubledown')?1:0;
+ const w=G.mk.RED.w,pw=power(c),bd=pk('backdraft');p.dashT=G.t;
  abilityCharge(G.cards[p.sel],w*CFG.abilityK);
  let dx=IN.ax,dy=IN.ay;const l=hyp(dx,dy);if(l<.1){dx=p.aimx;dy=p.aimy}else{dx/=l;dy/=l}
- const mx=maxed(c),dist=80+120*pw,dmg=(12+28*pw)*(1+.25*bd),hit=new Set(),x0=p.x,y0=p.y;
+ const mx=maxed(c),dist=(80+120*pw)*(cp('afterburner')?1.25:1),dmg=(12+28*pw)*(1+.25*bd),hit=new Set(),x0=p.x,y0=p.y;
  for(let i=0;i<10;i++){p.x+=dx*dist/10;p.y+=dy*dist/10;collide(p);for(const e of G.en)if(!e.dead&&!hit.has(e)&&hyp(e.x-p.x,e.y-p.y)<e.r+p.r+8){hit.add(e);knock(e,dx*(mx?900:480),dy*(mx?900:480));damageEnemy(e,dmg,{dx,dy})}}
  if(mx){G.shake=Math.max(G.shake||0,9);G.fx.push({k:'ring',x:p.x,y:p.y,r0:10,r1:90,t:.3,T:.3,b:'RED',fill:1});blast(p.x,p.y,70,dmg*.5,'RED',true);float(p.x,p.y-40,'MAX POWER','#FF3B2F')}
- G.fx.push({k:'dash',x:x0,y:y0,x2:p.x,y2:p.y,t:.18});p.inv=Math.max(p.inv,.18);p.dashCd=clamp(1.5*(.58/w),.5,4)*(1-.15*bd)}
+ G.fx.push({k:'dash',x:x0,y:y0,x2:p.x,y2:p.y,t:.18});p.inv=Math.max(p.inv,cp('firewall')?.3:.18);if(!bank)p.dashCd=clamp(1.5*(.58/w),.5,4)*(1-.15*bd)}
 // BLU card: Zap, a short blink toward your movement (or aim). Passes shelves and bodies, never walls or closed doors.
 // BLU stays illegible: the landing point jitters a little.
 function zapLanding(dx,dy,max){const p=G.p;
@@ -1806,27 +1858,30 @@ function zapLanding(dx,dy,max){const p=G.p;
  return null}
 function zap(){const p=G.p,c=cardOf('BLU');if(!c||p.zapCd>0)return;const w=G.mk.BLU.w,pw=power(c);
  let dx=IN.ax,dy=IN.ay;const l=hyp(dx,dy);if(l<.1){dx=p.aimx;dy=p.aimy}else{dx/=l;dy/=l}
- const q=zapLanding(dx,dy,CFG.zapBase+CFG.zapPer*pw);if(!q){float(p.x,p.y-26,'NO SIGNAL','#2f6bff');p.zapCd=.25;return}
+ const q=zapLanding(dx,dy,(CFG.zapBase+CFG.zapPer*pw)*(cp('longrange')?1.3:1));if(!q){float(p.x,p.y-26,'NO SIGNAL','#2f6bff');p.zapCd=.25;return}
  abilityCharge(G.cards[p.sel],w*CFG.abilityK);
- G.fx.push({k:'zap',x:p.x,y:p.y,x2:q[0],y2:q[1],t:.28,T:.28});G.ghosts.push({x:p.x,y:p.y,t:.35});
+ G.fx.push({k:'zap',x:p.x,y:p.y,x2:q[0],y2:q[1],t:.28,T:.28});G.ghosts.push({x:p.x,y:p.y,t:.35});p.zapT=G.t;
+ if(cp('staticwake')){for(const e of G.en)if(!e.dead&&!e.boss&&hyp(e.x-p.x,e.y-p.y)<90)e.stun=Math.max(e.stun,1);G.fx.push({k:'ring',x:p.x,y:p.y,r0:90,r1:20,t:1,T:1,b:'BLU',fill:1})}
  p.x=q[0];p.y=q[1];if(maxed(c)){G.fx.push({k:'ring',x:p.x,y:p.y,r0:80,r1:8,t:.3,T:.3,b:'BLU',fill:1});blast(p.x,p.y,80,30,'BLU',false);G.shake=Math.max(G.shake||0,6);float(p.x,p.y-40,'MAX POWER','#2F8FFF')}p.inv=Math.max(p.inv,.15);p.zapCd=clamp(1.5*(.45/w),.5,4);G.st.zaps++}
 // GRN card, top-down stand-in for the jump: a short hop that clears shelves and puts you out of reach while airborne.
-function hop(){const p=G.p,c=cardOf('GRN');if(!c||p.hopCd>0||p.air>0)return;const w=G.mk.GRN.w;
+function hop(){const p=G.p,c=cardOf('GRN');if(!c)return;const w=G.mk.GRN.w;
+ if(p.air>0){if(!cp('secondwind')||p.dj)return;p.dj=true;abilityCharge(G.cards[p.sel],w*CFG.abilityK);p.air=p.airT=.3+.3*power(c);float(p.x,p.y-30,'SECOND WIND','#4AFF6B');return}
+ if(p.hopCd>0)return;p.dj=false;
  abilityCharge(G.cards[p.sel],w*CFG.abilityK);p.air=p.airT=.3+.3*power(c);p.slam=maxed(c);p.hopCd=clamp(1.5*(.40/w),.5,4)}
 
 /* ================= WALLET (ported from the 3D Gameplay Slice) ================= */
 function wDiff(){return 1+bar(G.wallet.card)} // larger balance, harder game
 function wMsg(s){G.wallet.msg=s;G.wallet.msgT=.8}
 function closeWallet(msg){G.wallet=null;if(msg)float(G.p.x,G.p.y-44,msg,'#2baa4a')}
-function wPay(amt){const w=G.wallet,c=w.card,p=G.p;amt=Math.min(amt,c.bal);
+function wPay(amt){const w=G.wallet,c=w.card,p=G.p;if((w.brand==='GLD'&&cp('easystreet'))||(w.brand==='RED'&&cp('fastlane')))amt*=1.25;amt=Math.min(amt,c.bal);
  if(p.cash<=0){wMsg('NO FUNDS');return}
  amt=Math.min(amt,p.cash);p.cash-=amt;c.bal=Math.max(0,c.bal-amt);G.st.repaid$+=amt;wMsg('PAID '+$$(amt));
  vcCheck(c);if(c.bal<=.005){c.bal=0;closeWallet(c.b+' CARD PAID OFF')}}
-function wFee(amt){const w=G.wallet,c=w.card;c.bal+=amt;const cap=capOwe(c);if(c.bal>cap){debit(c.bal-cap);c.bal=cap}vcCheck(c)
+function wFee(amt){const w=G.wallet,c=w.card;if(w.brand==='GLD'&&cp('easystreet')&&G.t-w.t0<3){wMsg('FEE WAIVED');return}c.bal+=amt;const cap=capOwe(c);if(c.bal>cap){debit(c.bal-cap);c.bal=cap}vcCheck(c)
  G.st.wfee$+=amt;w.flash=.2;wMsg('FEE '+$$(amt))}
 function toggleWallet(){const p=G.p,c=G.cards[p.sel];if(G.wallet){closeWallet();return}
  if(c.bal<=0){float(p.x,p.y-26,c.b+' CARD HAS NOTHING TO REPAY','#0d0d0d');return}
- G.wallet={card:c,brand:c.b,flash:0,msg:'',msgT:0,game:null};G.wallet.game=WGAMES[c.b]();G.gs.charge=0}
+ G.wallet={card:c,brand:c.b,flash:0,msg:'',msgT:0,game:null,t0:G.t};G.wallet.game=WGAMES[c.b]();G.gs.charge=0}
 const WGAMES={
  // SHIFT CROSSING: hop up a lane per press. Each new lane pays; the far side pays double. A truck sends you back with a fee.
  RED(){const rows=7,rowH=15,y0=128,lanes=[];let row=0,best=0;
@@ -1864,7 +1919,7 @@ const WGAMES={
     if(!best||bd>GOOD){streak=0;call('EARLY');wFee(CFG.walletFee*.4);return}
     best.done=true;flash=.12;call(bd<=PERFECT?'PERFECT':'GOOD');streak++;
     wPay(CFG.walletPay*CFG.beatPay*(bd<=PERFECT?1:.5));if(!G.wallet)return;
-    if(streak%CFG.beatRun===0)wPay(CFG.walletPay)},
+    if(streak%CFG.beatRun===0)wPay(CFG.walletPay*(cp('harvest')?2:1))},
    update(dt){t+=dt;flash-=dt;judgeT-=dt;
     for(let i=notes.length-1;i>=0;i--){const n=notes[i];
      if(!n.done&&t-n.at>GOOD){n.done=true;n.missed=true;streak=0;call('MISSED');wFee(CFG.walletFee)}
@@ -2048,7 +2103,7 @@ function step(dt){if(!G||G.over||G.draft)return;G.t+=dt;const p=G.p,P=IN.pressed
  const rdt=dt;if(G.bt>0)G.bt-=rdt;if(G.gs.btCd>0)G.gs.btCd-=rdt;const wdt=G.bt>0?dt*CFG.btScale:dt;
  // timers
  G.tickT-=dt;if(G.tickT<=0){G.tickT+=CFG.tickSec;if(!tutLock('market'))marketTick()}
- G.aprT-=dt;if(G.aprT<=0){G.aprT+=CFG.aprSec;let f=0;const apr=Math.max(0,CFG.aprPct-pk('indulge'));if(!tutLock('cards'))for(const c of G.cards)f+=c.bal*apr/100;if(f>0){debit(f);G.st.apr$+=f;spent(f);float(p.x,p.y-40,'APR -'+$$(f),'#e5332a')}}
+ G.aprT-=dt;if(G.aprT<=0){G.aprT+=CFG.aprSec;let f=0;const apr=Math.max(0,CFG.aprPct-pk('indulge'));if(!tutLock('cards'))for(const c of G.cards)f+=c.bal*(c.b==='GLD'&&cp('goldstatus')?Math.max(0,apr-1.5):apr)/100;if(f>0){debit(f);G.st.apr$+=f;spent(f);float(p.x,p.y-40,'APR -'+$$(f),'#e5332a')}}
  const c=G.combo;if(c.n>0){c.t-=dt;if(c.t<=0){if(c.tier>0)nudge(p.ammo,-.05);c.n=0;c.tier=-1}}
  while(G.spend.length&&G.t-G.spend[0][0]>30)G.spend.shift();while(G.kills.length&&G.t-G.kills[0]>60)G.kills.shift();
  for(const cd of G.cards){if(cd.light>0)cd.light=Math.max(0,cd.light-dt);else if(cd.light<0)cd.light=Math.min(0,cd.light+dt)}
@@ -2061,18 +2116,19 @@ function step(dt){if(!G||G.over||G.draft)return;G.t+=dt;const p=G.p,P=IN.pressed
  if(P.has('wallet')&&!tutLock('cards'))toggleWallet();
  if(G.wallet){const w=G.wallet; // RMB is the WALLET's one key (the chamber trigger is off while it's up). LMB still fires. Card abilities are paused while the card is in it.
   if(P.has('wA'))w.game.a();if(G.wallet&&P.has('wAUp')&&w.game.aUp)w.game.aUp();
-  if(G.wallet){w.flash-=dt;w.msgT-=dt;w.game.update(dt)}}
- else{const cl=tutLock('cards');if(!cl){if(P.has('dash'))dash();if(P.has('hop'))hop();if(P.has('zap'))zap();if(P.has('sprint'))p.sprint=!p.sprint}if(P.has('use'))use();if(P.has('punch')&&p.meleeCd<=0)punch()}
+  if(G.wallet){w.flash-=dt;w.msgT-=dt;w.game.update(dt*(w.brand==='BLU'&&cp('targetlock')?.8:1))}}
+ else{const cl=tutLock('cards');if(!cl){if(P.has('dash'))dash();if(P.has('hop'))hop();if(P.has('zap'))zap();if(P.has('sprint')){p.sprint=!p.sprint;if(!p.sprint&&cp('afterglow'))p.glowT=2}}if(P.has('use'))use();if(P.has('punch')&&p.meleeCd<=0)punch()}
  updTrigger(dt,edge);if(P.has('chtrig')&&!G.wallet&&!tutLock('card'))chamberTrigger();updSidearm(dt);
  P.clear();
  if(G.p.swapT>0)G.p.swapT-=dt;
  G.whT-=dt;if(G.whT<=0){G.whT=.5;for(const b of BR){const a=G.wh[b];a.push(G.mk[b].w);if(a.length>121)a.shift()}}
  if(G.ban)G.ban.t-=dt;for(const it of G.merch){if(it.flash>0)it.flash-=dt;if(it.shake>0)it.shake-=dt}for(const k of SEG_ROOMS)if(G.seg[k].clearT>0)G.seg[k].clearT-=dt;for(const g of G.ghosts)g.t-=dt;G.ghosts=G.ghosts.filter(g=>g.t>0);
- p.meleeCd-=dt;p.dashCd-=dt;p.hopCd-=dt;p.zapCd-=dt;if(p.air>0){p.air-=dt;if(p.air<=0&&p.slam){p.slam=false;G.shake=Math.max(G.shake||0,8);G.fx.push({k:'ring',x:p.x,y:p.y,r0:10,r1:110,t:.35,T:.35,b:'GRN',fill:1});for(const e of G.en){const d=hyp(e.x-p.x,e.y-p.y);if(!e.dead&&!e.boss&&d<110){e.stun=Math.max(e.stun,1.2);const u=d||1;knock(e,(e.x-p.x)/u*520,(e.y-p.y)/u*520);damageEnemy(e,18,{})}}float(p.x,p.y-40,'MAX POWER','#4AFF6B')}}if(p.inv>0)p.inv-=dt;if(p.buff>0)p.buff-=dt;
+ p.meleeCd-=dt;p.dashCd-=dt;p.hopCd-=dt;p.zapCd-=dt;if(p.air>0){p.air-=dt;if(p.air<=0&&!p.slam&&cp('softlanding')){G.fx.push({k:'ring',x:p.x,y:p.y,r0:10,r1:80,t:.25,T:.25,b:'GRN'});for(const e of G.en){const d=hyp(e.x-p.x,e.y-p.y);if(!e.dead&&!e.boss&&d<80){const u=d||1;knock(e,(e.x-p.x)/u*380,(e.y-p.y)/u*380)}}}if(p.air<=0&&p.slam){p.slam=false;G.shake=Math.max(G.shake||0,8);G.fx.push({k:'ring',x:p.x,y:p.y,r0:10,r1:110,t:.35,T:.35,b:'GRN',fill:1});for(const e of G.en){const d=hyp(e.x-p.x,e.y-p.y);if(!e.dead&&!e.boss&&d<110){e.stun=Math.max(e.stun,1.2);const u=d||1;knock(e,(e.x-p.x)/u*520,(e.y-p.y)/u*520);damageEnemy(e,18,{})}}float(p.x,p.y-40,'MAX POWER','#4AFF6B')}}if(p.inv>0)p.inv-=dt;if(p.buff>0)p.buff-=dt;
  // move
  let mvx=IN.ax,mvy=IN.ay;const ml=hyp(mvx,mvy);p.moving=ml>.1;if(ml>1){mvx/=ml;mvy/=ml}
  let sp=220;const gc=cardOf('GLD');
- if(p.sprint&&p.moving&&gc&&!G.wallet){if(maxed(gc))for(const e of G.en){if(e.dead||e.boss)continue;const d=hyp(e.x-p.x,e.y-p.y);if(d<e.r+p.r+6){const u=d||1;knock(e,(e.x-p.x)/u*600,(e.y-p.y)/u*600);if(!e.dozeT||e.dozeT<G.t){damageEnemy(e,10,{});e.dozeT=G.t+.5}}}sp*=1.15+.35*power(gc);p.stepT-=dt;if(p.stepT<=0){p.stepT=.4;abilityCharge(G.cards[p.sel],G.mk.GLD.w*CFG.abilityK)}}
+ if(p.sprint&&p.moving&&gc&&!G.wallet){if(maxed(gc))for(const e of G.en){if(e.dead||e.boss)continue;const d=hyp(e.x-p.x,e.y-p.y);if(d<e.r+p.r+6){const u=d||1;knock(e,(e.x-p.x)/u*600,(e.y-p.y)/u*600);if(!e.dozeT||e.dozeT<G.t){damageEnemy(e,10,{});e.dozeT=G.t+.5}}}sp*=1.15+.35*power(gc);p.stepT-=dt;if(p.stepT<=0){p.stepT=.4;p.stepN=(p.stepN||0)+1;if(!cp('stride')||p.stepN%2===0)abilityCharge(G.cards[p.sel],G.mk.GLD.w*CFG.abilityK)}}
+ if(p.glowT>0){p.glowT-=dt;if(!p.sprint)sp*=1.2}if(p.adrT>0){p.adrT-=dt;sp*=1+.1*p.adrN}
  {const rv=hyp(p.rx||0,p.ry||0),grip=1/(1+rv/CFG.recoilGrip);p.x+=(mvx*sp*grip+(p.rx||0))*dt;p.y+=(mvy*sp*grip+(p.ry||0))*dt;const k=Math.exp(-CFG.recoilDecay*dt);p.rx=(p.rx||0)*k;p.ry=(p.ry||0)*k}collide(p,p.air>0);
  // rooms, doors, gate
  const rm=roomOf(p.x,p.y);if(rm!==G.room)onRoom(rm);if(G.over)return;
@@ -2123,7 +2179,7 @@ function step(dt){if(!G||G.over||G.draft)return;G.t+=dt;const p=G.p,P=IN.pressed
  for(const q of G.rebq){q.t-=dt;if(q.t<=0)postRebate(q.v,q.i)}G.rebq=G.rebq.filter(q=>q.t>0);
  C.t-=dt;if(C.t<=0&&(C.a>0||C.card>0)){if(C.card>0)float(p.x,p.y-32,'REBATE '+G.cards[C.ci].b+' -'+$$(C.card),'#ff2fb0');if(C.a>0)float(p.x,p.y-18,'+'+$$(C.a),'#2baa4a');C.a=0;C.card=0;C.t=.35}
  // shield regen + heal bill
- if(p.hp<p.max&&G.t-p.lastHit>CFG.regenDelay){const a=Math.min(CFG.regenRate*dt,p.max-p.hp);p.hp+=a;p.recov+=a;
+ const regOn=G.t-p.lastHit>CFG.regenDelay;if(p.hp<p.max&&p.hp>0&&(regOn||cp('perennial'))){const a=Math.min(CFG.regenRate*dt*(regOn?1:.25)*(p.prov==='GLD'&&cp('concierge')?1.2:1),p.max-p.hp);p.hp+=a;p.recov+=a;
   if(p.hp>=p.max-1e-6){p.hp=p.max;const s=stance(p.prov,p.ammo),mod=s==='Positive'?.85:s==='Negative'?1.15:1,bill=p.recov*G.mk[p.prov].w*mod*(1-.15*pk('copay'));p.recov=0;p.lastBill=bill;p.billT=G.t;G.st.heal$+=bill;spent(bill);float(p.x,p.y-30,'HEAL BILL -'+$$(bill),'#e5332a');debit(bill)}}
  for(const f of G.fl){f.t-=dt;f.y-=(f.dmg?70*f.t:22)*dt}G.fl=G.fl.filter(f=>f.t>0);for(const f of G.fx)f.t-=dt;G.fx=G.fx.filter(f=>f.t>0);
 }
@@ -2138,10 +2194,35 @@ let onEnd=null;
 if(!HEADLESS){
 const cv=document.getElementById('c'),cx=cv.getContext('2d'),el=id=>document.getElementById(id);
 function loadGun(){try{const g=JSON.parse(localStorage.getItem('indebted_gun_v2'));if(g&&PARTS.frame[g.frame]&&PARTS.chamber[g.chamber]&&PARTS.barrel[g.barrel]&&PARTS.ammo[g.ammo]){if(g.tags&&!g.cards&&!Array.isArray(g.tags.frame))g.tags.frame=[(Array.isArray(g.tags.ammo)&&g.tags.ammo.find(Boolean))||''];return migrateGun(g)}}catch(e){}return migrateGun(cloneGun(GUN_DEFAULT))}
+function loadCards(){try{const c=JSON.parse(localStorage.getItem('indebted_cards_v1'));if(c&&['GLD','RED','BLU','GRN'].every(b=>c[b]&&c[b].tier>=1&&Array.isArray(c[b].perks)))return c}catch(e){}return freshCardUps()}
+function loadSavings(){const v=parseFloat(localStorage.getItem('indebted_savings_v1'));return isFinite(v)?v:CFG.startSavings}
+function saveCards(){try{localStorage.setItem('indebted_cards_v1',JSON.stringify(opts.cards));localStorage.setItem('indebted_savings_v1',String(opts.savings))}catch(e){}}
+// ---- card upgrades at the morning paper (claude/card_upgrades_v1). Locked while a run is under way (you've left the apartment).
+const CU={pick:null,swap:null};
+function cardsLocked(){return!!(G&&!G.tut&&!G.over&&G.t>0)}
+function cardsHTML(){const L=cardsLocked();let h=`<p style="margin:0 0 8px">Savings <b>${$$(opts.savings)}</b>. Tier-ups and perk swaps are paid from Savings; cash and the performance bonus go into it at the Walk Home. ${L?'<b>🔒 Locked:</b> you have left the apartment. Customization reopens at the next morning paper.':'Customization locks once you leave the apartment.'}</p><div class="cup">`;
+ for(const b of BR){const C=opts.cards[b],t=C.tier,nx=t+1,price=nx<=TIER_MAX?tierPrice(b,nx):0,open=!L&&(CU.pick===b||(CU.swap&&CU.swap.b===b));
+  h+=`<div class="cupc" style="--c:${BRAND[b].col};--a:${BRAND[b].acc}"><div class="cuh"><b ${bfa(b)}>${b} CARD · TIER ${t}</b><span>limit $${(CFG.cardLimit*TIER_LIM[t-1]).toFixed(0)} · Valued Customer fill ×${Math.max(.1,CFG.vcRate-.05*(t-1)).toFixed(2)}</span></div>`;
+  h+=C.perks.map(id=>{const q=CPERK[id];return`<div class="cupk"><b>${q.n}</b> <small>${q.g}</small><br>${q.d}${L||open?'':` <button data-swap="${b}:${id}">Swap · ${$$(CFG.respecFee)}</button>`}</div>`}).join('')||'<div class="nt">No perks yet.</div>';
+  if(open){const tt=CU.pick===b?nx:t,pool=CPERKS.filter(q=>q.b===b&&!C.perks.includes(q.id));
+   h+=`<div class="nt"><b>${CU.pick===b?'Tier '+nx+' ('+$$(price)+'): pick a perk':'Swap '+CPERK[CU.swap.id].n+' ('+$$(CFG.respecFee)+') for'}</b></div>`+pool.map(q=>`<button class="cupo" data-perk="${b}:${q.id}" ${q.min<=tt?'':'disabled'}><b>${q.n}</b> <small>${q.g}${q.min>2?' · tier '+q.min+'+':''}</small><br>${q.d}</button>`).join('')+'<button data-cancel="1">Cancel</button>'}
+  else if(t>=TIER_MAX)h+='<div class="nt">Top tier.</div>';
+  else h+=`<button class="go2" data-tier="${b}" ${L||opts.savings<price?'disabled':''}>${L?'🔒 ':''}Upgrade to tier ${nx} · ${$$(price)}</button>`;
+  h+='</div>'}
+ return h+'</div>'}
+function cardsVal(){return(cardsLocked()?'🔒 ':'')+BR.map(b=>b+' T'+opts.cards[b].tier).join(' · ')+' · savings '+$$(opts.savings)}
+function bindCards(again){const box=document.querySelector('[data-mp="cards"]');if(!box||cardsLocked())return;
+ box.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{CU.pick=b.dataset.tier;CU.swap=null;again()});
+ box.querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{const[x,id]=b.dataset.swap.split(':');CU.swap={b:x,id};CU.pick=null;again()});
+ box.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{CU.pick=null;CU.swap=null;again()});
+ box.querySelectorAll('[data-perk]').forEach(b=>b.onclick=()=>{const[x,id]=b.dataset.perk.split(':'),C=opts.cards[x];
+  if(CU.pick===x){const pr=tierPrice(x,C.tier+1);if(opts.savings<pr||C.tier>=TIER_MAX)return;opts.savings-=pr;C.tier++;C.perks.push(id)}
+  else if(CU.swap&&CU.swap.b===x){if(opts.savings<CFG.respecFee)return;opts.savings-=CFG.respecFee;C.perks[C.perks.indexOf(CU.swap.id)]=id}
+  CU.pick=null;CU.swap=null;saveCards();again()})}
 function saveGun(){try{localStorage.setItem('indebted_gun_v2',JSON.stringify(opts.gun))}catch(e){}}
 const wcv=el('wcv'),wx=wcv.getContext('2d');
 const INV={open:false};
-let VW=0,VH=0,SC=1,camX=0,camY=0,msx=0,msy=0,paused=true,opts={gun:loadGun(),prov:'GRN'},hudT=0,lastHead=-1,showDir=false;
+let VW=0,VH=0,SC=1,camX=0,camY=0,msx=0,msy=0,paused=true,opts={gun:loadGun(),prov:'GRN',cards:loadCards(),savings:loadSavings()},hudT=0,lastHead=-1,showDir=false;
 const keys=new Set();
 function resize(){const d=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*d;cv.height=VH*d;SC=clamp(Math.min(VW/1250,VH/720),.55,1.4);cx.setTransform(d*SC,0,0,d*SC,0,0)}
 addEventListener('resize',resize);resize();
@@ -2385,6 +2466,10 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
  cx.restore();
  if(G.bt>0){cx.fillStyle='rgba(74,255,107,.10)';cx.fillRect(0,0,vw,vh);cx.strokeStyle=BRAND.GRN.col;cx.lineWidth=6;cx.strokeRect(3,3,vw-6,vh-6)}
  if(G.fx.some(f=>f.k==='hit')){cx.fillStyle='rgba(229,51,42,.25)';cx.fillRect(0,0,vw,vh)}
+ // CLARITY (BLU card perk): off-screen enemies that can see Ed get a marker on the screen edge, pointing at them
+ if(cp('clarity'))for(const e of G.en){if(e.dead||!e.see||e.type==='target')continue;const sx=e.x-camX,sy=e.y-camY;if(sx>0&&sx<vw&&sy>0&&sy<vh)continue;
+  const cxm=vw/2,cym=vh/2,dx=sx-cxm,dy=sy-cym,k=Math.min((vw/2-40)/Math.abs(dx||1e-6),(vh/2-40)/Math.abs(dy||1e-6)),ex=cxm+dx*k,ey=cym+dy*k,a=Math.atan2(dy,dx);
+  cx.save();cx.translate(ex,ey);cx.rotate(a);cx.fillStyle=e.st==='charge'?'#FF8A1A':BRAND.BLU.col;cx.strokeStyle='#0d0d0d';cx.lineWidth=3;cx.beginPath();cx.moveTo(16,0);cx.lineTo(-10,-11);cx.lineTo(-4,0);cx.lineTo(-10,11);cx.closePath();cx.fill();cx.stroke();cx.restore()}
  if(G.wallet)drawWallet();
  drawFace();drawProgress(vw);cardVis(); /* gun view (drawGunHud) removed from the HUD */
 }
@@ -2549,8 +2634,8 @@ function ammoMenu(){const p=G.p,A=BRAND[p.ammo],R=buildRound(G.gun,G.gs,p.ammo,1
 function cardBits(cd){const f=bar(cd),z=inZone(cd),zp=z?clamp((f-(1-CFG.vcZone))/CFG.vcZone,0,1):0;
  return{f,z,full:f>=.999,fill:z?`repeating-linear-gradient(135deg,${mixC('#ffd84a','#ff2fb0',zp)} 0 ${7-4*zp}px,#0d0d0d ${7-4*zp}px ${9-4*zp}px)`:'#fff',pw:power(cd)}}
 function cardBar(cd,k){return`<div class="cb ${k.full?'full':''}"><i style="width:${k.f*100}%;background:${k.fill}"></i><b class="kn" style="left:${(1-CFG.vcZone)*100}%"></b></div><div class="xb"><i style="width:${Math.min(100,cd.xp/xpNeed(cd.lv)*100)}%"></i></div>`}
-function cardFull(cd,i){const k=cardBits(cd);return`<i class="lt ${k.z&&!cd.light?'vc':''}" style="background:${cd.light>0?'#3f6':cd.light<0?'#f22':'#555'}"></i><div class="ch"><b>${i+1} ${cd.b}</b> LV${cd.lv}<span class="ow ${k.z?'hot':''}">${$$(cd.bal)} / $${cd.limit}</span><span class="pw ${k.full?'mx':k.pw>=2?'hi':''}">${k.full?'MAX ':''}${(k.pw*100).toFixed(0)}%</span></div><div class="dt"><i class="chipg"></i><span>BAR ${Math.round(k.f*100)}% · LIMIT $${cd.limit}<br>OWED ${$$(cd.bal)} · PWR ${(k.pw*100).toFixed(0)}%</span></div>${cardBar(cd,k)}`}
-function cardPeek(cd,i){const k=cardBits(cd);return`<div class="ch"><b>${i+1} ${cd.b}</b> LV${cd.lv}</div><div class="pr"><span class="ow ${k.z?'hot':''}">${$$(cd.bal)}<small>/${cd.limit}</small></span><span class="pw ${k.full?'mx':k.pw>=2?'hi':''}">${(k.pw*100).toFixed(0)}%</span></div>${cardBar(cd,k)}`}
+function cardFull(cd,i){const k=cardBits(cd);return`<i class="lt ${k.z&&!cd.light?'vc':''}" style="background:${cd.light>0?'#3f6':cd.light<0?'#f22':'#555'}"></i><div class="ch"><b>${i+1} ${cd.b}</b> T${cd.tier||1}<span class="ow ${k.z?'hot':''}">${$$(cd.bal)} / $${cd.limit}</span><span class="pw ${k.full?'mx':k.pw>=2?'hi':''}">${k.full?'MAX ':''}${(k.pw*100).toFixed(0)}%</span></div><div class="dt"><i class="chipg"></i><span>BAR ${Math.round(k.f*100)}% · LIMIT $${cd.limit}<br>OWED ${$$(cd.bal)} · PWR ${(k.pw*100).toFixed(0)}%</span></div>${cardBar(cd,k)}`}
+function cardPeek(cd,i){const k=cardBits(cd);return`<div class="ch"><b>${i+1} ${cd.b}</b> T${cd.tier||1}</div>${cd.b==='BLU'&&cp('disclosure')?`<div class="pr" style="font-size:9px">APR ${$$(cd.bal*CFG.aprPct/100)} in ${Math.ceil(G.aprT)}s · owe ${$$(cd.bal)} at home</div>`:''}<div class="pr"><span class="ow ${k.z?'hot':''}">${$$(cd.bal)}<small>/${cd.limit}</small></span><span class="pw ${k.full?'mx':k.pw>=2?'hi':''}">${(k.pw*100).toFixed(0)}%</span></div>${cardBar(cd,k)}`}
 function cardSkin(e,cd){e.style.background=BRAND[cd.b].col;e.style.boxShadow='4px 4px 0 '+BRAND[cd.b].acc}
 // the wallet is built once per run; cards keep their elements so they can slide
 function walletBuild(){const B=el('blt');let h='<div class="wal">';G.cards.forEach((cd,i)=>{h+=`<div class="wpk" style="z-index:${i+1}"><div class="card w in" id="wc${i}"></div></div>`});
@@ -3016,6 +3101,7 @@ function showStart(){paused=true;
  <div class="you"><div class="yl"><div class="mlabel hd" style="margin:0 0 4px">Your day</div><div>${gunSum}</div><div style="margin-top:3px">Heal provider ${chip(opts.prov)} <b>${hs}</b> · ${$$(rp)} a round</div></div><button id="fpo2" style="flex:none">Fine Print</button><button id="tutgo" style="flex:none">${tutSeen()?'Orientation':'New here? Orientation'}</button><button class="go" id="go">Enter the store</button></div>
  <div class="mpxs">
  ${mpX('gun','Loadout',gunVal,gunHTML())}
+ ${mpX('cards','Card upgrades',cardsVal(),cardsHTML())}
  ${mpX('heal','Heal provider',`${chip(opts.prov)} · ${hs}`,healBody)}
  ${mpX('web','Brand relationships',`6 pairs${nHid?' · '+nHid+' undisclosed':''}`,relBody)}
  ${mpX('price','Prices and events','at baseline Worth',priceBody)}
@@ -3024,7 +3110,7 @@ function showStart(){paused=true;
  ${tuneHTML().replace('<details>','<details class="mpx" data-mp="tune"'+(MPO.has('tune')?' open':'')+'>').replace(/<summary>Tune values \((\d+)\)<\/summary>/,'<summary><span class="mt">Tune values</span><span class="mv">$1 values</span></summary><div class="mb">').replace(/<\/details>$/,'</div></details>')}
  </div></div>`;
  scr.querySelectorAll('details.mpx').forEach(d=>d.addEventListener('toggle',()=>{d.open?MPO.add(d.dataset.mp):MPO.delete(d.dataset.mp)}));
- bindGun(showStart);
+ bindGun(showStart);bindCards(showStart);
  scr.querySelectorAll('[data-prov]').forEach(b=>b.onclick=()=>{opts.prov=b.dataset.prov;showStart()});
  el('go').onclick=()=>{newRun(opts);resume()};el('tutgo').onclick=startTut;el('fpo2').onclick=()=>finePrint(showStart);bindTune()}
 
@@ -3039,7 +3125,7 @@ function showEnd(){if(G.over&&G.over.kind==='tut'){showTutDone();return}paused=t
  const ev=G.events.map(e=>`${chip(e.b)} ${e.dir>0?'▲':'▼'} ${e.type}: ${e.prevented?'prevented':e.fired?'fired at '+fmtT(e.at):'expired'}`).join('<br>');
  const picks=G.picks.map(q=>fmtT(q[0])+' '+chip(q[1])+' '+PERK[q[2]].n).join('<br>')||'none';
  el('draft').style.display='none';
- scr.style.display='flex';scr.innerHTML=`<div class="in box"><h1>${win?'Settlement // Walk home':left?'Left early // Walk home':'Run over'}</h1>${tipSlip(win||left?'settle':'runover')}
+ scr.style.display='flex';scr.innerHTML=`<div class="in box"><h1>${win?'Settlement // Walk home':left?'Left early // Walk home':'Run over'}</h1>${tipSlip(win||left?'settle':'runover')}${(()=>{if(!o.dep){o.dep=true;o.savAdd=o.kind==='dead'?0:Math.max(0,o.cash)+o.bonusFinal;opts.savings+=o.savAdd;saveCards()}return`<p><b>Savings</b> ${o.savAdd?'+'+$$(o.savAdd)+' (cash on hand + performance bonus) → ':''}<b>${$$(opts.savings)}</b>. Spend it on card tiers at the morning paper.</p>`})()}
  <p>${win?'All four BOXY BROS franchises liquidated. No combat after leaving the store.':left?'You walked out with '+nw+' of 4 wings cleared. Leaving before the end forfeits the loot bag ('+$$(G.lootLost||0)+' of items left behind).':'0 HP and cash could not cover the '+$$(o.bill)+' Medical Bill.'} Time in store ${fmtT(o.time)}.</p>
  <div class="cols"><div><h2>Money</h2><table>
  <tr><td>Cash at exit</td><td>${$$(o.cash)}</td></tr><tr><td>Unpaid card balances (open question)</td><td>${$$(o.owed)}</td></tr>

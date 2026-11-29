@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-29 (branch `card-upgrades`): card tiers and perks at the morning paper
+Spec: `claude/card_upgrades_v1` in the Production Management project.
+- New morning paper section **Card upgrades**. Each card goes from tier 1 to 5. A tier-up costs `tierCost` x next tier x the brand's opening Worth, paid from **Savings**. It raises the limit (`cardLimit` x 1 / 1.5 / 2 / 3 / 4) and slows the Valued Customer fill (0.50 down to 0.30), and you pick one of that brand's six perks (some need tier 3).
+- **Swap** a perk for `respecFee`, only at the morning paper.
+- **Lock:** once a run is under way (you've left the apartment), the section and its buttons show a 🔒 and can't be used until the next morning paper.
+- **Savings** is new and saved in the browser (starts at `startSavings`). At the Walk Home (win or leave early), cash on hand plus the performance bonus are deposited; a run that ends at 0 HP deposits nothing. The run still starts with `startCash` (no withdrawal step yet).
+- All 24 perks are live in the store. Ability and Player perks work whenever the card is in the wallet (all four always are); Finance perks only touch their own card. The HUD cards show T1-T5 instead of LV.
+- Two perks are adapted to this build's WALLET games: **Harvest** (GRN) doubles the beat game's streak bonus (the doc says Tetris rows), and **Target Lock** (BLU) runs the whole Galaga game 20% slower.
+- New Tuning section **Card upgrades**: `startSavings` (1000), `tierCost` (400), `respecFee` (100).
+
 ## 2026-11-29 (branch `store-structure`): store layout re-tool, tag rooms replace the level-up draft
 Spec: `claude/store_structure_v1` in the Production Management project.
 - **Every wing is now a store:** FREE SAMPLE -> C1 -> ADD-ONS 1 -> C2 -> ADD-ONS 2 -> C3 -> ADD-ONS 3 -> C4 -> ADD-ONS 4 (boss file) -> BOSS. Each brand gets a new fourth combat room (GLD The Collection Plate, RED Press Shop, BLU Data Centre, GRN Cold Storage) with its own two waves; the old arena is now the boss room. The world is wider (everything shifted +2800 x and y) to fit the longer wings; the minimap now shows a window around Ed.
