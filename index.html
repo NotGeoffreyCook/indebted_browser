@@ -92,6 +92,8 @@ body:not(.dbg) #evp,body:not(.dbg) #map{display:none!important}
 #inv .ivt{border-left:8px solid var(--c);box-shadow:inset -3px 0 0 var(--a);padding:1px 6px;margin:2px 0;background:#fff}
 #inv .ivt span{opacity:.7;font-size:10px}
 #inv .nt,#bfile .nt{opacity:.7;margin-top:4px}
+#bossbar{left:50%;transform:translateX(-50%);top:calc(var(--tb,150px) + 10px);width:440px;padding:6px 10px;font-size:11px;display:none}
+#bossbar .bb{display:grid;grid-template-columns:118px 1fr 54px;gap:6px;align-items:center;margin:3px 0}#bossbar .bb b{font-weight:900}#bossbar .tr{height:12px;border:2px solid #0d0d0d;background:#0d0d0d22}#bossbar .fl{height:100%;background:#FF3B2F}#bossbar .rg .fl{background:#7FF3FF}#bossbar .rg b{color:#0d0d0d;background:#7FF3FF;padding:0 3px}#bossbar .dn{opacity:.4}
 #bfile{left:8px;top:calc(var(--tb,150px) + 110px);width:350px;padding:8px 10px;font-size:11px;line-height:1.45;display:none}
 #bfile .bft{width:100%;border-collapse:collapse;margin:5px 0}#bfile .bft td,#bfile .bft th{text-align:right;padding:1px 4px;border-bottom:1px solid #0d0d0d22}#bfile .bft td:first-child{text-align:left;font-weight:700}
 #scr .cup,.cup{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -223,7 +225,7 @@ kbd{border:2px solid var(--ink);background:#fff;color:var(--ink);padding:0 4px;f
 .mp .mast{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:6px double var(--ink);padding-bottom:8px}
 .mp .mast h1{font-size:44px}.mp .kick{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
 .mp .ed{text-align:right;font-weight:700}.mp .ed span{font-weight:400;opacity:.6;font-size:11px}
-.mp .lede{margin:12px 0 4px}.mp .lede .hd{font-size:20px;line-height:1.1}.mp .lede p{margin:4px 0 0;max-width:60ch}
+.mp .lede{margin:12px 0 4px}.bstories{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bstory{border:3px solid var(--ink);padding:6px 8px;background:#fff}.bstory .hd{font-size:15px!important}.bstory p{font-size:12px}.bstory.ad{background:#0d0d0d;color:#ece8df}.bstory.ad .adk{font-size:9px;letter-spacing:.2em;opacity:.7}.mp .lede .hd{font-size:20px;line-height:1.1}.mp .lede p{margin:4px 0 0;max-width:60ch}
 .mp .mlabel{font-size:12px;margin:14px 0 6px;display:flex;justify-content:space-between}.mp .mlabel span{font-family:'Space Mono',monospace;text-transform:none;opacity:.6;font-size:11px}
 .mp .mtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .mp .mt1{border:3px solid var(--ink);padding:6px 8px;color:var(--ink)}.mp .mt1 .r1{display:flex;justify-content:space-between;font-size:16px}
@@ -310,7 +312,7 @@ body.tut-nogun #bm{display:none!important}body.tut-nocard #cslot{visibility:hidd
 <div id="wallet" class="hud"><div class="scr"><canvas id="wcv" width="240" height="216"></canvas></div><div class="btns"><i class="dp"></i><span><b></b><b></b></span></div></div>
 <div id="draft" class="hud box"></div>
 <div id="inv" class="hud box"></div>
-<div id="bfile" class="hud box"></div>
+<div id="bfile" class="hud box"></div><div id="bossbar" class="hud box"></div>
 <div id="screen"></div>
 <script>
 'use strict';
@@ -429,8 +431,13 @@ const CFG_DEF=[
 ['flankChargeT','Flanker charge duration (s)',.6,'I'],
 ['flankRecover','Flanker recovery after a charge (s)',1.2,'I'],
 ['flankShove','Flanker: shove given to bodies it plows through (px/s)',320,'I'],
-['hp_big','BIG BOX HP',1200,'I'],['hp_lil','LIL BOX HP',700,'I'],['pay_boss','Rebate per BOXY BRO at baseline Worth ($)',40,'I'],
-['poolScale','Boss HP +100% per this much BossUpgradePool ($)',300,'I'],
+['hp_big','BIG BRO HP',1200,'I'],['hp_lil',"LIL' BRO HP",700,'I'],['pay_boss','Rebate per BOXY BRO at baseline Worth ($)',40,'I'],
+['poolScale','Boss HP +100% per this much BossUpgradePool ($); a Boxy Bros upgrade lands on one Bro',300,'I'],
+['bigSpd','Big Bro move speed (px/s)',55,'I'],['bigR','Big Bro size (radius px)',52,'I'],['bigDmg','Big Bro slam damage',22,'I'],
+['lilSpd',"Lil' Bro run speed along the arena edge (px/s)",190,'I'],['lilEdge',"Lil' Bro: distance from the arena wall (px)",60,'I'],
+['rageSpd','Boxy Bros rage: move speed x',1.5,'S'],['rageAtk','Boxy Bros rage: attack / fire rate x',1.5,'S'],
+['bossAdr','Boxy Bros: chance a hit starts Adrenaline (before rage)',0.5,'S'],
+['hp_standin','Stand-in boss HP (GLD, BLU, GRN until their bosses are designed)',1900,'I'],
 ['Hordes (survivors pass)'],
 ['hp_fodder','Temp HP',22,'I'],['cost_fodder','Temp budget cost (each)',1,'I'],['pay_fodder','Temp rebate at baseline Worth ($)',0.5,'I'],
 ['packKill','Bulk order size in Kill',10,'I'],
@@ -566,11 +573,12 @@ drone:{spd:250,r:8,dmg:0,atk:9,pay:0},
 target:{spd:0,r:17,dmg:0,atk:9,hp:300,pay:0},
 fodder:{spd:150,r:8,dmg:3,atk:.8},
 courier:{spd:115,r:13,dmg:10,atk:.8,hp:90,pay:8},
-big:{spd:85,r:34,dmg:14,atk:1},
-lil:{spd:120,r:22,dmg:7,atk:2.2}};
-const NAME={rusher:'RUSHER',ranged:'RANGED',tank:'TANK',buffer:'BUFF UNIT',flanker:'FLANKER',shipper:'DROPSHIPPER',drone:'DELIVERY DRONE',target:'TARGET',fodder:'TEMP',courier:'COURIER',big:'BIG BOX',lil:'LIL BOX'};
-const MASS={fodder:.5,rusher:1,ranged:1,buffer:.9,flanker:1.4,shipper:1,drone:.3,target:99,courier:1,tank:3.5,lil:4,big:7};
-const PLATES={rusher:2,ranged:3,buffer:2,flanker:2,shipper:2,drone:0,courier:2,tank:6,lil:6,big:8,fodder:0};
+big:{spd:55,r:52,dmg:22,atk:1.2},
+lil:{spd:190,r:22,dmg:7,atk:1.6},
+standin:{spd:85,r:34,dmg:14,atk:1}};
+const NAME={rusher:'RUSHER',ranged:'RANGED',tank:'TANK',buffer:'BUFF UNIT',flanker:'FLANKER',shipper:'DROPSHIPPER',drone:'DELIVERY DRONE',target:'TARGET',fodder:'TEMP',courier:'COURIER',big:'BIG BRO',lil:"LIL' BRO",standin:'STAND-IN BOSS'};
+const MASS={fodder:.5,rusher:1,ranged:1,buffer:.9,flanker:1.4,shipper:1,drone:.3,target:99,courier:1,tank:3.5,lil:4,big:9,standin:7};
+const PLATES={rusher:2,ranged:3,buffer:2,flanker:2,shipper:2,drone:0,courier:2,tank:6,lil:6,big:8,standin:8,fodder:0};
 function segWaves(ri){const r=ROOMS[ri];return WAVES[r.b][r.k]}
 // Enemy count multiplier: ES() scales any head count; waveList() keeps an even spread of each wave's mix.
 function ES(n){return Math.max(1,Math.round(n*CFG.enemyScale))}
@@ -1235,7 +1243,7 @@ const IN={ax:0,ay:0,mx:0,my:0,fire:false,pressed:new Set()};
 function newRun(opts){
  const rng=mulberry32(EDITION);
  G={rng,t:0,over:null,tickN:0,tickT:CFG.tickSec,aprT:CFG.aprSec,room:0,flowT:0,flow:null,
-  mk:{},head:{b:'GRN',txt:'BOXY BROS ANNOUNCE "FLAGSHIP DEFENSE INITIATIVE" // SHAREHOLDERS SUPPORTIVE',n:0},heads:[],
+  mk:{},head:{b:'RED',txt:'BOXY BROS ANNOUNCE "FLAGSHIP DEFENSE INITIATIVE" // SHAREHOLDERS SUPPORTIVE',n:0},heads:[],
   p:{x:CPS[0][0],y:CPS[0][1],r:12,hp:100,max:100,cash:CFG.startCash,ammo:(opts.gun||GUN_DEFAULT).ammo,prov:opts.prov||'GRN',lastHit:-99,recov:0,lastBill:0,sd:false,
      fireCd:0,meleeCd:0,dashCd:0,sprint:false,stepT:0,hold:null,bag:[],sel:0,buff:0,aimx:1,aimy:0,inv:0,moving:false,fodT:0,air:0,airT:1,hopCd:0,zapCd:0},
   cup:JSON.parse(JSON.stringify(opts.cards||freshCardUps())),
@@ -1246,7 +1254,7 @@ function newRun(opts){
   combo:{n:0,t:0,tier:-1,best:-1},bonus:0,wallet:null,cp:{x:CPS[0][0],y:CPS[0][1]},
   seg:Object.fromEntries(SEG_ROOMS.map(i=>[i,mkSeg()])),arenas:Object.fromEntries(WORDER.map(b=>[b,{entered:false,dead:false,addT:12}])),fight:null,
   stores:Object.fromEntries(WORDER.map(b=>[b,{sample:null,closed:false,exitPaid:false}])),panelT:CFG.panelEvery,panelSet:0,
-  dir:{state:'Dormant',ap:'Kill',tier:1,budget:CFG.budgetStart,loan:0,pool:0,w:{Kill:50,Drain:35},cyc:3,snap:{},log:[],t0:0,dmgMul:1,payMul:1,spent:0,hc:0,temps:0,ups:[]},
+  dir:{state:'Dormant',ap:'Kill',tier:1,budget:CFG.budgetStart,loan:0,pool:0,pools:Object.fromEntries(WORDER.map(b=>[b,{pool:0,big:0,lil:0,ups:[]}])),w:{Kill:50,Drain:35},cyc:3,snap:{},log:[],t0:0,dmgMul:1,payMul:1,spent:0,hc:0,temps:0,ups:[]},
   st:{rounds:0,ammo$:0,heal$:0,apr$:0,spent:0,earn:0,smash$:0,deaths:0,dmg:0,kills:{},hits:0,drop$:0,lost$:0,dropped$:0,rerolls:0,reroll$:0,banish:0,banish$:0,levels:0,repaid$:0,wfee$:0,zaps:0,vcEnter:0,dodges:0,flankCharges:0,flankHits:0,flankSpotted:0,tagFires:0,statuses:0,react:{},whiz:0,traffic:0,reb$card:0,reb$cash:0},
   events:[
    {b:'GLD',dir:1,type:'pickup',txt:'RELIC "REDISCOVERED" IN AISLE FOUR // PASTOR CALLS IT A SIGN'},
@@ -1259,7 +1267,9 @@ function newRun(opts){
  if(!opts.tut){const a=G.world.evs.GLD,c=G.world.evs.BLU;G.merch.push({x:a[0],y:a[1],s:'M',b:'GLD',ev:G.events[0]},{x:c[0],y:c[1],s:'M',b:'BLU',ev:G.events[2]})}
  G.shelves=G.world.walls.filter(r=>r.k==='shelf');for(const r of G.shelves){r.hx=r.ox=r.x;r.hy=r.oy=r.y;r.vx=r.vy=r.rat=0;r.shove=false;r.m=CFG.shelfMass*r.w*r.h/2500}
  for(const it of G.merch){let b=null,bd=30;for(const r of G.shelves){const d=rectDist(it.x,it.y,r);if(d<bd){bd=d;b=r}}it.sh=b}
- G.shelfMoved=0;G.bakeT=0;
+ G.savings=opts.tut?null:(opts.savings!=null?opts.savings:null);
+ G.shelfMoved=0;G.bakeT=0;G.beaten=opts.tut?[]:(opts.beaten||[]).slice();G.dayBoss=null;
+ for(const b of G.beaten){G.arenas[b].dead=true;G.stores[b].closed=true;const d=doorOf(b,0);if(d)d.open=false}
  if(opts.tut)tutInit();
  rebuildSolids();G.flow=bfs(G.p.x,G.p.y);
  if(opts.tut)tutSpawn();else{spawnTargets();rollShops()}
@@ -1715,7 +1725,8 @@ function grnFlankSpot(e,side){const p=G.p,A=Math.atan2(p.aimy,p.aimx),d0=clamp(h
   const o={x,y,r:e.r};collide(o);if(hyp(o.x-x,o.y-y)>2)continue;
   const sc=(los(x,y,p.x,p.y)?0:120)+(s===side?60:0)-Math.abs(off-90)*.8-hyp(x-e.x,y-e.y)*.08;if(sc>bs){bs=sc;best=[x,y]}}
  return best}
-function react(e,trig,s){if(!CFG.reactOn||e.dead||e.boss||e.born>0||e.dummy)return;
+function react(e,trig,s){if(!CFG.reactOn||e.dead||e.born>0||e.dummy)return;
+ if(e.boss){if(e.bro&&!e.rage&&trig==='hit'){if(e.adrT>G.t&&e.adr>0)addAdr(e);else if((e.reactT||0)<=G.t){e.reactT=G.t+CFG.reactCd;if(G.rng()<CFG.bossAdr){addAdr(e);G.st.react.adrenaline=(G.st.react.adrenaline||0)+1}}}return}
  if(trig==='hit'&&e.adrT>G.t&&e.adr>0)addAdr(e); // Adrenaline: every hit after the first is fuel, and refreshes the timer
  if((e.reactT||0)>G.t)return;if(e.type==='flanker'&&(e.st==='charge'||e.st==='tele'))return;
  const w=reactWeights(e,trig);if(!w)return;let tot=0;for(const k in w)tot+=w[k];if(tot<=0)return;
@@ -1779,11 +1790,13 @@ function kill(e,src){if(e.type==='target'){e.hp=e.max;e.down=G.t+.6;pxBurst('kil
  nudge(b,kn);
  if(!fod)G.kills.push(G.t);G.st.kills[e.type]=(G.st.kills[e.type]||0)+1;
  if(e.ev&&!e.ev.fired){preventEvent(e.ev,'You stopped the marked courier before it filed.');head('GRN','AUDIT COURIER "REASSIGNED" // FILING NEVER ARRIVES')}
- if(e.boss){const o=G.en.find(x=>x.boss&&!x.dead);if(o){o.spd*=1.3;o.rage=true;head('GRN','ONE BOXY BRO DOWN // SURVIVING BROTHER "RESTRUCTURING"')}else bossDown(e.wing||G.fight)}
+ if(e.boss){const o=G.en.find(x=>x.boss&&!x.dead);if(o){if(o.bro)enrage(o,e)}else bossDown(e.wing||G.fight)}
 }
 function hurtPlayer(d,from){const p=G.p;if(p.inv>0||p.air>0||G.over)return;if(from&&from.x!=null)p.hitA=Math.atan2(from.y-p.y,from.x-p.x);d*=G.dir.dmgMul;
  if(cp('halo')&&p.sprint&&p.moving)d*=.85;if(cp('staticguard')&&G.t-(p.zapT||-9)<1)d*=.8;if(cp('adrenaline')){p.adrN=Math.min(3,(p.adrT>0?p.adrN:0)+1);p.adrT=3}if(p.sd)p.hp=0;else p.hp-=d;p.lastHit=G.t;G.st.dmg+=d;G.fx.push({k:'hit',t:.15});if(p.hp<=0)zeroHP()}
-function zeroHP(){if(G.tut){const p=G.p;p.hp=p.max;p.inv=2;p.sd=false;p.x=G.cp.x;p.y=G.cp.y;G.eshots.length=0;float(p.x,p.y-30,'ORIENTATION // NO CHARGE','#2baa4a');return}const p=G.p,bill=G.mk[p.prov].w*p.max*CFG.medMult*(1-.15*pk('copay'));
+function zeroHP(){if(G.tut){const p=G.p;p.hp=p.max;p.inv=2;p.sd=false;p.x=G.cp.x;p.y=G.cp.y;G.eshots.length=0;float(p.x,p.y-30,'ORIENTATION // NO CHARGE','#2baa4a');return}
+ if(G.savings!=null&&G.savings<=0){G.p.hp=0;end('gameover');return} // 0 HP with zero Savings: game over, no Medical Bill respawn (2026-11-30)
+ const p=G.p,bill=G.mk[p.prov].w*p.max*CFG.medMult*(1-.15*pk('copay'));
  if(p.cash>=bill){p.cash-=bill;G.st.heal$+=bill;spent(bill);G.st.deaths++;p.medT=G.t;p.lastMed=bill;p.hp=p.max;p.recov=0;p.inv=2;p.hold=null;
   // going down wipes every live enemy (the Entrance targets stay), resets the store you went down in and puts you back in its Free Sample room
   const wb=G.fight||wingOf(roomOf(p.x,p.y));G.en=G.en.filter(e=>e.type==='target');G.eshots.length=0;
@@ -1831,11 +1844,14 @@ function hubZone(){if(G.tut)return null;const p=G.p,r=ROOMS[G.room];if(!r||r.kin
 function rideZone(){if(G.tut)return null;const p=G.p,r=ROOMS[G.room];if(!r||r.kind!=='boss'||!G.arenas[r.b].dead)return null;const q=G.world.rides[r.b];return hyp(q.x-p.x,q.y-p.y)<60?r.b:null}
 function gateFee(){return CFG.gateFee*(G.dir.tier===3?1.5:1)}
 function hubFee(){return CFG.hubFee*(G.dir.tier===3?1.5:1)}
-function bossUpgrade(fee,why){const D=G.dir;D.pool+=fee;let u;if(D.ap==='Kill'){D.dmgMul*=1.15;u='enemy damage +15%'}else{D.payMul*=.85;u='kill payouts -15%'}
- D.ups.push({why,fee,u,t:G.t});dlog(why+' '+$$(fee)+' -> BossUpgradePool. Free upgrade ('+D.ap+'): '+u)}
+// each store has its own BossUpgradePool (2026-11-30): a fee only strengthens the boss of the store it was paid in.
+// The Boxy Bros share one pool, but each upgrade lands on one Bro or the other (seeded roll), never both.
+function bossUpgrade(fee,why,b){const D=G.dir,S=D.pools[b];D.pool+=fee;S.pool+=fee;let u;if(D.ap==='Kill'){D.dmgMul*=1.15;u='enemy damage +15%'}else{D.payMul*=.85;u='kill payouts -15%'}
+ const bro=b==='RED'?(G.rng()<.5?'big':'lil'):null;if(bro)S[bro]+=fee;
+ D.ups.push({why,fee,u,t:G.t,b,bro});S.ups.push({why,fee,u,t:G.t,bro});dlog(why+' '+$$(fee)+' -> '+b+' BossUpgradePool'+(bro?' ('+(bro==='big'?'Big Bro':"Lil' Bro")+' HP)':'')+'. Free upgrade ('+D.ap+'): '+u)}
 function passRoom(k){const s=G.seg[k],r=ROOMS[k];G.en=G.en.filter(e=>e.seg!==k||e.boss||e.type==='target');
  Object.assign(s,{cleared:true,passed:true,tClear:G.t-s.tEnter,clearT:2.5});setDoor(r.b,exitDoorI(r.k),true);
- banner(r.b,'ROOM '+r.b+' '+r.k+' // PAID TO PASS','The room is skipped and everything in it has left. The fee went into the BOXY BROS upgrade pool, so the '+r.b+' boss is stronger now.')}
+ banner(r.b,'ROOM '+r.b+' '+r.k+' // PAID TO PASS','The room is skipped and everything in it has left. The fee went into the '+r.b+' store\'s boss upgrade pool, so the '+bossName(r.b)+' '+(r.b==='RED'?'are':'is')+' stronger now.')}
 function buyTag(s,it){const p=G.p,T=TAGS[it.tag];
  if(s.kind==='sample'){const S=G.stores[s.b];if(S.sample){float(p.x,p.y-26,'ONE FREE SAMPLE PER CUSTOMER','#e5332a');return}
   S.sample=it.tag;it.sold=true;addTag(it.tag);float(p.x,p.y-26,'FREE SAMPLE: '+it.tag.toUpperCase()+' // IN YOUR INVENTORY (I)',BRAND[T.brand].col);dlog(s.b+' free sample taken: '+it.tag);return}
@@ -1853,8 +1869,8 @@ function resetStore(b){const A=G.arenas[b],S=G.stores[b];if(A.dead)return;A.ente
  for(const it of buildMerch(mulberry32(EDITION+977*(G.st.deaths+1)),b)){let sh=null,bd=30;for(const r of G.shelves){const d=rectDist(it.x,it.y,r);if(d<bd){bd=d;sh=r}}it.sh=sh;G.merch.push(it)}
  rebuildSolids();head(b,BRAND[b].name+' STORE RESET // SHELVES RESTOCKED, FREE SAMPLES STILL "OUT OF STOCK"')}
 function use(){if(G.tut&&tutUse())return;const p=G.p,broke=()=>float(p.x,p.y-26,'INSUFFICIENT FUNDS','#e5332a');
- const pz=payZone();if(pz!=null){const fee=gateFee();if(p.cash<fee){broke();return}p.cash-=fee;spent(fee);bossUpgrade(fee,'Pay to pass');passRoom(pz);return}
- const hb=hubZone();if(hb){const fee=hubFee();if(p.cash<fee){broke();return}p.cash-=fee;spent(fee);bossUpgrade(fee,hb+' HUB door');G.stores[hb].exitPaid=true;setDoor(hb,0,true);float(p.x,p.y-26,'HUB DOOR OPEN -'+$$(fee),'#ff2fb0');return}
+ const pz=payZone();if(pz!=null){const fee=gateFee();if(p.cash<fee){broke();return}p.cash-=fee;spent(fee);bossUpgrade(fee,'Pay to pass',ROOMS[pz].b);passRoom(pz);return}
+ const hb=hubZone();if(hb){const fee=hubFee();if(p.cash<fee){broke();return}p.cash-=fee;spent(fee);bossUpgrade(fee,hb+' HUB door',hb);G.stores[hb].exitPaid=true;setDoor(hb,0,true);float(p.x,p.y-26,'HUB DOOR OPEN -'+$$(fee),'#ff2fb0');return}
  const sn=shopNear();if(sn){buyTag(sn.s,sn.it);return}
  if(benchNear()){if(onBench)onBench();return}
  const rb=rideZone();if(rb){const fee=CFG.rideFee;if(p.cash<fee){broke();return}p.cash-=fee;spent(fee);const c=CPS[1];p.x=c[0];p.y=c[1];G.flow=bfs(p.x,p.y);float(p.x,p.y-26,'RIDE -'+$$(fee),'#0d0d0d');dlog('Paid ride from the '+rb+' boss room to the hub');return}
@@ -1863,9 +1879,20 @@ function use(){if(G.tut&&tutUse())return;const p=G.p,broke=()=>float(p.x,p.y-26,
  let bi=-1,bd=48;for(let i=0;i<G.merch.length;i++){const d=hyp(G.merch[i].x-p.x,G.merch[i].y-p.y);if(d<bd){bd=d;bi=i}}
  if(bi>=0)p.hold=G.merch.splice(bi,1)[0]}
 function setDoor(b,i,o){const d=doorOf(b,i);if(!d||d.open===o)return;d.open=o;rebuildSolids()}
-function bossDown(b){const A=G.arenas[b];A.dead=true;G.fight=null;setDoor(b,BOSS_DOOR,true);setDoor(b,0,true);const n=WORDER.filter(w=>G.arenas[w].dead).length;
- head(b,'BOXY BROS '+BRAND[b].name+' FRANCHISE LIQUIDATED // '+n+' OF 4 LOCATIONS CLOSED');
- banner(b,b+' BOSS DOWN // '+(n<4?n+' OF 4 STORES':'ALL STORES BEATEN'),'Pay for a ride to the hub at the kiosk by the door, or walk back out (the HUB door is open). The '+b+' store closes for the day once you are out.'+(n<4?'':' Then leave by the Street door in the Entrance to settle up.'))}
+// rage: x rageSpd move, x rageAtk attack / fire rate. Doesn't stack with Adrenaline: his stacks drop and he gains no more.
+function enrage(o,e){o.rage=true;o.rageT=G.t;o.spd*=CFG.rageSpd;o.adr=0;o.adrT=0;o.hesT=0;o.pushT=0;
+ for(let i=0;i<3;i++)pxBurst('steam',o.x+(G.rng()-.5)*o.r,o.y-o.r*.5,o.b);G.shake=Math.max(G.shake||0,10);float(o.x,o.y-o.r-24,'ENRAGED','#7FF3FF');
+ head('RED',(e.bro==='big'?'BIG':"LIL'")+' BRO DOWN // SURVIVING BROTHER "RESTRUCTURING"');
+ banner('RED',(o.bro==='big'?'BIG':"LIL'")+' BRO ENRAGED','His brother is down. He moves x'+CFG.rageSpd+' faster and '+(o.bro==='big'?'attacks':'fires')+' x'+CFG.rageAtk+' faster. Adrenaline no longer applies to him.')}
+/* One boss per day (2026-11-30): beating a store boss closes the other stores for the day, and the day ends (Walk Home)
+   as soon as you are back out in the hub. Beaten bosses never come back (saved), their morning-paper story becomes an ad
+   featuring Ed, and beating all four wins the game. */
+function bossDown(b){const A=G.arenas[b];A.dead=true;G.fight=null;setDoor(b,BOSS_DOOR,true);setDoor(b,0,true);
+ if(!G.beaten.includes(b))G.beaten.push(b);G.dayBoss=b;if(onBeat)onBeat(b);const n=G.beaten.length;
+ for(const w of WORDER)if(w!==b&&!G.stores[w].closed){G.stores[w].closed=true;setDoor(w,0,false)}
+ head(b,bossName(b)+' '+BRAND[b].name+' LIQUIDATED // '+n+' OF 4 LOCATIONS CLOSED');
+ banner(b,bossName(b)+' DOWN // '+(n<4?n+' OF 4 BOSSES':'ALL FOUR BOSSES BEATEN'),'One boss per day: the other stores are shut. Pay for a ride to the hub at the kiosk by the door, or walk back out. The day ends when you reach the hub.'+(n<4?'':' That was the last one.'))}
+let onBeat=null;
 function dash(){const p=G.p,c=cardOf('RED');if(!c)return;let bank=false;if(p.dashCd>0){if(p.dashBank>0){p.dashBank=0;bank=true}else return}else p.dashBank=cp('doubledown')?1:0;
  const w=G.mk.RED.w,pw=power(c),bd=pk('backdraft');p.dashT=G.t;
  abilityCharge(G.cards[p.sel],w*CFG.abilityK);
@@ -2032,14 +2059,20 @@ function updEnemy(e,dt){const p=G.p,dx=p.x-e.x,dy=p.y-e.y,d=hyp(dx,dy)||1;
  if(e.getup>0){e.getup-=dt;return}
  if(hyp(e.kx,e.ky)>CFG.tumbleSpd)return; // tumbling: no steering, no attacks
  if(reactMove(e,dt,dx,dy,d))return;
- const rate=(e.buffed?CFG.auraMult:1)*(e.rage?1.3:1)*(e.adrT>G.t?1+CFG.adrAtk*e.adr:1);e.cd-=dt*rate;
+ const rate=(e.buffed?CFG.auraMult:1)*(e.rage?CFG.rageAtk:1)*(e.adrT>G.t?1+CFG.adrAtk*e.adr:1);e.cd-=dt*rate;
  let mx=0,my=0,sp=e.spd;const reach=e.r+p.r+5;
  switch(e.type){
  case'fodder':{const v=seek(e);mx=v[0];my=v[1];if(d<reach){mx=my=0;if(e.cd<=0&&G.t>=p.fodT){hurtPlayer(e.dmg,e);e.cd=e.atk;p.fodT=G.t+CFG.fodderHitGap}}break}
  case'rusher':case'tank':{const v=seek(e);mx=v[0];my=v[1];if(d<reach){mx=my=0;if(e.cd<=0){hurtPlayer(e.dmg,e);e.cd=e.atk}}break}
- case'ranged':case'lil':{if(e.see){if(d<240){mx=-dx/d;my=-dy/d}else if(d>420){mx=dx/d;my=dy/d}else{mx=-dy/d*e.side*.6;my=dx/d*e.side*.6;if(G.rng()<dt*.4)e.side*=-1}
-    if(e.cd<=0){const a=Math.atan2(dy,dx);if(e.type==='lil'){for(const o of[-.2,0,.2])eshot(e,a+o,380,e.dmg)}else eshot(e,a,330,e.dmg);e.cd=e.atk}}
+ case'ranged':{if(e.see){if(d<240){mx=-dx/d;my=-dy/d}else if(d>420){mx=dx/d;my=dy/d}else{mx=-dy/d*e.side*.6;my=dx/d*e.side*.6;if(G.rng()<dt*.4)e.side*=-1}
+    if(e.cd<=0){eshot(e,Math.atan2(dy,dx),330,e.dmg);e.cd=e.atk}}
    else{const v=seek(e);mx=v[0];my=v[1]}break}
+ case'lil':{const R=e.edge; // Lil' Bro runs laps of the arena edge, flipping direction now and then, and fires a 3-shot spread when he can see you
+   if(R){const P=2*(R.w+R.h);e.flipT-=dt;if(e.flipT<=0){e.flipT=2.5+G.rng()*3;if(G.rng()<.45)e.dir*=-1}
+    let q=perimAt(R,e.pt),qx=q[0]-e.x,qy=q[1]-e.y,qd=hyp(qx,qy);if(qd<40){e.pt=(e.pt+e.dir*sp*dt*1.3+P)%P;q=perimAt(R,e.pt);qx=q[0]-e.x;qy=q[1]-e.y;qd=hyp(qx,qy)}
+    if(qd>1){mx=qx/qd;my=qy/qd}}
+   else{const v=seek(e);mx=v[0];my=v[1]}
+   if(e.see&&e.cd<=0){const a=Math.atan2(dy,dx);for(const o of[-.2,0,.2])eshot(e,a+o,380,e.dmg);e.cd=e.atk}break}
  case'flanker':{const r=updFlanker(e,dt,dx,dy,d,reach);mx=r[0];my=r[1];sp=r[2];break}
  case'shipper':{if(e.see){if(d<300){mx=-dx/d;my=-dy/d}else if(d>480){mx=dx/d;my=dy/d}else{mx=-dy/d*e.side*.5;my=dx/d*e.side*.5;if(G.rng()<dt*.4)e.side*=-1}
     e.tossT=(e.tossT==null?1.5+G.rng():e.tossT)-dt*rate;if(e.tossT<=0&&droneCount(e)<CFG.droneMax){e.tossT=CFG.droneEvery;throwDrone(e,dx/d,dy/d)}else if(e.tossT<=0)e.tossT=.5}
@@ -2052,7 +2085,9 @@ function updEnemy(e,dt){const p=G.p,dx=p.x-e.x,dy=p.y-e.y,d=hyp(dx,dy)||1;
    else{ax=ax/n-dx/d*70-e.x;ay=ay/n-dy/d*70-e.y;const l=hyp(ax,ay);if(l>50){mx=ax/l;my=ay/l}}break}
  case'courier':{if(e.ev&&!e.ev.fired){const td=hyp(TERMINAL.x-e.x,TERMINAL.y-e.y);if(td<46){e.chan=(e.chan||0)+dt;if(e.chan>=5){fireEvent(e.ev);e.ev=null}}else{const v=flowDir(e,e.field)||[0,0];mx=v[0];my=v[1]}}
    else{sp=175;const v=seek(e);mx=v[0];my=v[1];if(d<reach){mx=my=0;if(e.cd<=0){hurtPlayer(e.dmg,e);e.cd=e.atk}}}break}
- case'big':{e.ct=(e.ct==null?4:e.ct)-dt*(e.rage?1.4:1);
+ case'big':{const v=seek(e);mx=v[0];my=v[1]; // Big Bro: extra large, walks you down slowly and slams when he reaches you
+   if(d<reach){mx=my=0;if(e.cd<=0){hurtPlayer(e.dmg,e);e.cd=e.atk;G.shake=Math.max(G.shake||0,6)}}break}
+ case'standin':{e.ct=(e.ct==null?4:e.ct)-dt;
    if(e.st==='tele'){if(e.ct<=0){e.st='charge';e.ct=.65;e.hitp=false;e.cdx=dx/d;e.cdy=dy/d}}
    else if(e.st==='charge'){mx=e.cdx;my=e.cdy;sp=620;if(!e.hitp&&d<reach+4){hurtPlayer(20,e);e.hitp=true}if(e.ct<=0){e.st='chase';e.ct=4.5}}
    else{const v=seek(e);mx=v[0];my=v[1];if(d<reach){mx=my=0;if(e.cd<=0){hurtPlayer(e.dmg,e);e.cd=e.atk}}if(e.ct<=0&&e.see&&d<560){e.st='tele';e.ct=.9}}break}
@@ -2076,15 +2111,29 @@ function droneBoom(e,live){if(e.boomed)return;e.boomed=true;e.dead=true;const p=
 // SHOOTING TARGETS: one per brand along the entrance's back wall. They never move, attack, pay or die: at 0 HP they reset.
 function spawnTargets(){BR.forEach((b,i)=>{const x=7420,y=7220+i*100, // a column on the Entrance's right wall, clear of the bottom HUD
  t=spawn('target',x,y,{seg:0,b,born:0,hx:x,hy:y,hp:CFG.hp_target||ET.target.hp});t.max=t.hp})}
-// each wing's arena holds that brand's BOXY BROS franchise (big + lil, wing brand). The Director's pool scales every arena.
+/* Store bosses (2026-11-30, claude/store_structure_v1). The BOXY BROS are the RED store's boss only: Big Bro (extra large,
+   walks you down slowly and slams) and Lil' Bro (runs laps of the arena edge, shooting). Two health bars. When one goes
+   down the other enrages (rageSpd / rageAtk, coolant-cyan glow, steam burst) and Adrenaline stops applying to him.
+   GLD, BLU and GRN bosses aren't designed yet: each of those stores is held by a single STAND-IN boss (the old Big Box AI).
+   Each store has its own BossUpgradePool; a Boxy Bros upgrade raises only the Bro it landed on. */
+const BOSS_NAME={RED:'BOXY BROS'};
+function bossName(b){return BOSS_NAME[b]||b+' STAND-IN BOSS'}
+function bossK(b,bro){const S=G.dir.pools[b];return 1+(bro?S[bro]:S.pool)/CFG.poolScale}
+function edgeRect(ri){const R=ROOMS[ri].rect,m=CFG.lilEdge;return{x:R.x+m,y:R.y+m,w:R.w-2*m,h:R.h-2*m}}
+function perimAt(R,s){const P=2*(R.w+R.h);s=((s%P)+P)%P;if(s<R.w)return[R.x+s,R.y];s-=R.w;if(s<R.h)return[R.x+R.w,R.y+s];s-=R.h;if(s<R.w)return[R.x+R.w-s,R.y+R.h];s-=R.w;return[R.x,R.y+R.h-s]}
+function perimNear(R,x,y){const P=2*(R.w+R.h);let best=0,bd=1e9;for(let i=0;i<96;i++){const s=P*i/96,q=perimAt(R,s),d=hyp(q[0]-x,q[1]-y);if(d<bd){bd=d;best=s}}return best}
 function startBoss(b){const A=G.arenas[b],ri=RIDX[b+5];G.en=G.en.filter(e=>e.seg!==ri);G.eshots.length=0;A.entered=true;A.addT=15;G.fight=b;
- const k=1+G.dir.pool/CFG.poolScale,[B,L]=G.world.boss[b];
- spawn('big',B[0],B[1],{boss:true,seg:ri,wing:b,b,scripted:true,hp:CFG.hp_big*k,st:'chase',pay:CFG.pay_boss});spawn('lil',L[0],L[1],{boss:true,seg:ri,wing:b,b,scripted:true,hp:CFG.hp_lil*k,pay:CFG.pay_boss});
+ const[B,L]=G.world.boss[b],o={boss:true,seg:ri,wing:b,b,scripted:true,pay:CFG.pay_boss};
+ if(b==='RED'){spawn('big',B[0],B[1],Object.assign({},o,{bro:'big',hp:CFG.hp_big*bossK(b,'big'),r:CFG.bigR,spd:CFG.bigSpd,dmg:CFG.bigDmg}));
+  const R=edgeRect(ri);spawn('lil',L[0],L[1],Object.assign({},o,{bro:'lil',hp:CFG.hp_lil*bossK(b,'lil'),spd:CFG.lilSpd,edge:R,pt:perimNear(R,L[0],L[1]),dir:1,flipT:4}))}
+ else spawn('standin',B[0],B[1],Object.assign({},o,{hp:CFG.hp_standin*bossK(b),st:'chase',pay:CFG.pay_boss*2}));
  for(const e of G.en)if(e.boss)e.max=e.hp;
  setDoor(b,BOSS_DOOR,false)}
 
-function bossFile(b){const D=G.dir,k=1+D.pool/CFG.poolScale,pay=CFG.pay_boss*D.payMul;
- return{b,k,pool:D.pool,ups:D.ups,dmgMul:D.dmgMul,payMul:D.payMul,bros:[['BIG BOX',CFG.hp_big*k,ET.big.dmg*D.dmgMul,ET.big.spd,pay],['LIL BOX',CFG.hp_lil*k,ET.lil.dmg*D.dmgMul,ET.lil.spd,pay]]}}
+function bossFile(b){const D=G.dir,S=D.pools[b],pay=CFG.pay_boss*D.payMul;
+ const rows=b==='RED'?[['BIG BRO',CFG.hp_big*bossK(b,'big'),CFG.bigDmg*D.dmgMul,CFG.bigSpd,pay,bossK(b,'big')],["LIL' BRO",CFG.hp_lil*bossK(b,'lil'),ET.lil.dmg*D.dmgMul,CFG.lilSpd,pay,bossK(b,'lil')]]
+  :[['STAND-IN',CFG.hp_standin*bossK(b),ET.standin.dmg*D.dmgMul,ET.standin.spd,pay*2,bossK(b)]];
+ return{b,pool:S.pool,ups:S.ups,dmgMul:D.dmgMul,payMul:D.payMul,bros:rows}}
 
 /* ================= DIRECTOR ================= */
 function directorCycle(){const D=G.dir,p=G.p,room=G.room,seg=G.seg[room],rk=ROOMS[room]&&ROOMS[room].k||0,wb=wingOf(room),lean=WING_LEAN[wb]||{Kill:0,Drain:0};
@@ -2118,7 +2167,7 @@ function directorCycle(){const D=G.dir,p=G.p,room=G.room,seg=G.seg[room],rk=ROOM
 function onRoom(k){if(k<0)return;G.room=k;const D=G.dir,s=G.seg[k],r=ROOMS[k];
  if(r.id==='HUB'){G.cp={x:CPS[1][0],y:CPS[1][1]};
   for(const b of WORDER){const S=G.stores[b];S.exitPaid=false; // back out in the hub: a beaten store closes for the day
-   if(G.arenas[b].dead&&!S.closed){S.closed=true;setDoor(b,0,false);head(b,'BOXY BROS '+BRAND[b].name+' LOCATION CLOSED FOR THE DAY // "THANK YOU FOR SHOPPING"');dlog(b+' store closed for the day')}}}
+   if(G.arenas[b].dead&&!S.closed){S.closed=true;setDoor(b,0,false);head(b,bossName(b)+' '+BRAND[b].name+' LOCATION CLOSED FOR THE DAY // "THANK YOU FOR SHOPPING"');dlog(b+' store closed for the day')}}}
  if(r.kind==='sample'){const c=CPS[CP_OF[r.b]];G.cp={x:c[0],y:c[1]}}
  if(s&&!s.entered){s.entered=true;s.tEnter=G.t;
   if(D.state==='Dormant'){D.state='Observing';D.t0=G.t;D.cycT=D.cyc;dlog('Director wakes in the '+r.b+' wing. Opening lean: '+(WING_LEAN[r.b].Kill>=WING_LEAN[r.b].Drain?'Kill':'Drain'))}
@@ -2126,7 +2175,8 @@ function onRoom(k){if(k<0)return;G.room=k;const D=G.dir,s=G.seg[k],r=ROOMS[k];
   spawnWave(k);
   if(r.b==='GRN'&&r.k===2&&!G.events[3].fired){const ev=G.events[3];const cq=wp('GRN',uOf('combat',2)+120,300),c=spawn('courier',cq[0],cq[1],{seg:k,ev,marked:true,b:'GRN'});c.field=bfs(TERMINAL.x,TERMINAL.y)}}
  if(r.kind==='boss'&&!G.arenas[r.b].entered&&!G.arenas[r.b].dead){startBoss(r.b);dlog(r.b+' arena. BossUpgradePool '+$$(D.pool)+' -> boss HP x'+(1+D.pool/CFG.poolScale).toFixed(2))}
- if(r.id==='STREET')end(WORDER.every(b=>G.arenas[b].dead)?'win':'leave')}
+ if(r.id==='HUB'&&G.dayBoss&&!G.over)end(G.beaten.length>=4?'win':'boss');
+ if(r.id==='STREET')end('leave')}
 
 /* ================= MAIN STEP ================= */
 function step(dt){if(!G||G.over||G.draft)return;G.t+=dt;const p=G.p,P=IN.pressed;if(!G.gs.init)chInit();
@@ -2226,6 +2276,10 @@ const cv=document.getElementById('c'),cx=cv.getContext('2d'),el=id=>document.get
 function loadGun(){try{const g=JSON.parse(localStorage.getItem('indebted_gun_v2'));if(g&&PARTS.frame[g.frame]&&PARTS.chamber[g.chamber]&&PARTS.barrel[g.barrel]&&PARTS.ammo[g.ammo]){if(g.tags&&!g.cards&&!Array.isArray(g.tags.frame))g.tags.frame=[(Array.isArray(g.tags.ammo)&&g.tags.ammo.find(Boolean))||''];return migrateGun(g)}}catch(e){}return migrateGun(cloneGun(GUN_DEFAULT))}
 function loadCards(){try{const c=JSON.parse(localStorage.getItem('indebted_cards_v1'));if(c&&['GLD','RED','BLU','GRN'].every(b=>c[b]&&c[b].tier>=1&&Array.isArray(c[b].perks)))return c}catch(e){}return freshCardUps()}
 function loadSavings(){const v=parseFloat(localStorage.getItem('indebted_savings_v1'));return isFinite(v)?v:CFG.startSavings}
+function loadBeaten(){try{const a=JSON.parse(localStorage.getItem('indebted_bosses_v1'));if(Array.isArray(a))return a.filter(b=>WORDER.includes(b))}catch(e){}return[]}
+function saveBeaten(){try{localStorage.setItem('indebted_bosses_v1',JSON.stringify(opts.beaten))}catch(e){}}
+// a new career: game over or a won game. Savings, card tiers and beaten bosses reset; the gun and settings are kept.
+function newCareer(){opts.savings=CFG.startSavings;opts.cards=freshCardUps();opts.beaten=[];saveCards();saveBeaten()}
 function saveCards(){try{localStorage.setItem('indebted_cards_v1',JSON.stringify(opts.cards));localStorage.setItem('indebted_savings_v1',String(opts.savings))}catch(e){}}
 // ---- card upgrades at the morning paper (claude/card_upgrades_v1). Locked while a run is under way (you've left the apartment).
 const CU={pick:null,swap:null};
@@ -2252,7 +2306,7 @@ function bindCards(again){const box=document.querySelector('[data-mp="cards"]');
 function saveGun(){try{localStorage.setItem('indebted_gun_v2',JSON.stringify(opts.gun))}catch(e){}}
 const wcv=el('wcv'),wx=wcv.getContext('2d');
 const INV={open:false};
-let VW=0,VH=0,SC=1,camX=0,camY=0,msx=0,msy=0,paused=true,opts={gun:loadGun(),prov:'GRN',cards:loadCards(),savings:loadSavings()},hudT=0,lastHead=-1,showDir=false;
+let VW=0,VH=0,SC=1,camX=0,camY=0,msx=0,msy=0,paused=true,opts={gun:loadGun(),prov:'GRN',cards:loadCards(),savings:loadSavings(),beaten:loadBeaten()},hudT=0,lastHead=-1,showDir=false;
 const keys=new Set();
 function resize(){const d=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*d;cv.height=VH*d;SC=clamp(Math.min(VW/1250,VH/720),.55,1.4);cx.setTransform(d*SC,0,0,d*SC,0,0)}
 addEventListener('resize',resize);resize();
@@ -2361,6 +2415,9 @@ function shape(type,x,y,r){cx.beginPath();
  else cx.rect(x-r,y-r,r*2,r*2)}
 // Reaction tells: every reaction reads on the body so brand patterns can be learned.
 function drawReact(e){const p=G.p,S=2;
+ if(e.rage){const pu=Math.sin(G.t*18)*2; // rage tell: constant full coolant-cyan glow from the vents and seams (steam burst fires on enrage)
+  cx.globalAlpha=.9;cx.strokeStyle='#7FF3FF';cx.lineWidth=8;cx.beginPath();cx.arc(e.x,e.y,e.r*1.42+6+pu,0,7);cx.stroke();cx.globalAlpha=.55;cx.lineWidth=3;cx.strokeRect(e.x-e.r+5,e.y-e.r+5,e.r*2-10,e.r*2-10);cx.globalAlpha=1;
+  if(Math.random()<.12)pxBurst('steam',e.x+(Math.random()-.5)*e.r,e.y-e.r*.6,e.b)}
  if(e.adrT>G.t&&e.adr>0){const k=e.adr/CFG.adrMax;cx.globalAlpha=.35+.45*k;cx.strokeStyle='#7FF3FF';cx.lineWidth=2+3*e.adr;cx.beginPath();cx.arc(e.x,e.y,e.r+5+2*e.adr+(e.adr>=CFG.adrMax?Math.sin(G.t*30)*2:0),0,7);cx.stroke();cx.globalAlpha=1;
   if(e.adr>=CFG.adrMax&&Math.random()<.25)pxBurst('steam',e.x,e.y-e.r,e.b)}
  if(e.hesT>G.t){for(let i=0;i<3;i++){const x=snap(e.x-8+i*7,S),y=snap(e.y-e.r-8-(Math.floor(G.t*6+i)%2)*2,S);cx.fillStyle='#0d0d0d';cx.fillRect(x-1,y-1,5,5);cx.fillStyle='#ece8df';cx.fillRect(x,y,3,3)}}
@@ -2461,9 +2518,9 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
     cx.strokeStyle=e.st==='tele'?'rgba(255,47,176,.75)':BRAND[e.b].acc;cx.lineWidth=e.st==='tele'?3:8;cx.setLineDash(e.st==='tele'?[10,6]:[]);cx.beginPath();cx.moveTo(e.x,e.y);cx.lineTo(e.x+(e.st==='tele'?ux*L:-ux*L),e.y+(e.st==='tele'?uy*L:-uy*L));cx.stroke();cx.setLineDash([])}
    if(e.st==='recover'){cx.fillStyle='#0d0d0d';cx.font='700 11px "Space Mono",monospace';cx.textAlign='center';cx.fillText('WINDED',e.x,e.y-e.r-12);cx.textAlign='left'}}
   if(e.marked&&e.ev){cx.strokeStyle=BRAND.GRN.col;cx.lineWidth=3;cx.beginPath();cx.arc(e.x,e.y,22+pulse*10,0,7);cx.stroke();if(e.chan){cx.fillStyle='#0d0d0d';cx.fillRect(e.x-20,e.y+20,40,6);cx.fillStyle=BRAND.GRN.col;cx.fillRect(e.x-20,e.y+20,40*e.chan/5,6)}}
-  {cx.fillStyle='#0d0d0d';cx.fillRect(e.x-e.r-2,e.y-e.r-12,e.r*2+4,7);cx.fillStyle=e.boss?'#ff2fb0':'#fff';cx.fillRect(e.x-e.r,e.y-e.r-10,e.r*2*clamp(e.hp/e.max,0,1),3)}
+  {cx.fillStyle='#0d0d0d';cx.fillRect(e.x-e.r-2,e.y-e.r-12,e.r*2+4,7);cx.fillStyle=e.rage?'#7FF3FF':e.boss?'#ff2fb0':'#fff';cx.fillRect(e.x-e.r,e.y-e.r-10,e.r*2*clamp(e.hp/e.max,0,1),3)}
   pxStatus(e);
-  cx.fillStyle='#0d0d0d';cx.font='900 12px "Archivo Black",sans-serif';cx.textAlign='center';cx.fillText(e.boss?(e.type==='big'?'BIG':'LIL'):{rusher:'R',ranged:'S',tank:'T',buffer:'+',courier:'$',flanker:'',shipper:'D',drone:'',target:''}[e.type],e.x,e.y+(e.type==='rusher'||e.type==='courier'?7:4));cx.textAlign='left'}
+  cx.fillStyle='#0d0d0d';cx.font='900 12px "Archivo Black",sans-serif';cx.textAlign='center';cx.fillText(e.boss?(e.type==='big'?'BIG':e.type==='lil'?'LIL':'BOSS'):{rusher:'R',ranged:'S',tank:'T',buffer:'+',courier:'$',flanker:'',shipper:'D',drone:'',target:''}[e.type],e.x,e.y+(e.type==='rusher'||e.type==='courier'?7:4));cx.textAlign='left'}
  // shots
  for(const f of G.frags){if(Math.floor(f.t*10)%2)continue;cx.strokeStyle=BRAND[f.b].col;cx.lineWidth=3;cx.beginPath();cx.moveTo(f.x-6,f.y-6);cx.lineTo(f.x+6,f.y+6);cx.moveTo(f.x+6,f.y-6);cx.lineTo(f.x-6,f.y+6);cx.stroke()}
  for(const s of G.shots){if(s.beam){cx.strokeStyle=BRAND[s.b].col;cx.lineWidth=5;cx.beginPath();cx.moveTo(s.x0,s.y0);cx.lineTo(s.x,s.y);cx.stroke();cx.strokeStyle=BRAND[s.b].acc;cx.lineWidth=1.5;cx.stroke();continue}pxShot(s)}
@@ -2515,7 +2572,7 @@ function drawShops(){const T=CFG,ink='#0d0d0d';cx.textAlign='center';
   if(s.bench){const q=s.bench;cx.fillStyle=ART.shadow;cx.fillRect(q.x-50+8,q.y-24+8,100,48);cx.fillStyle='#c9c3b4';cx.fillRect(q.x-50,q.y-24,100,48);cx.strokeStyle=ink;cx.lineWidth=4;cx.strokeRect(q.x-50,q.y-24,100,48);
    cx.fillStyle=ink;cx.font='900 13px "Archivo Black",sans-serif';cx.fillText('WORKBENCH',q.x,q.y+5)}
   if(s.board&&!G.arenas[s.b].dead){const q=s.board;cx.fillStyle=ART.shadow;cx.fillRect(q.x-56+8,q.y-30+8,112,60);cx.fillStyle='#f4f1e8';cx.fillRect(q.x-56,q.y-30,112,60);cx.fillStyle=BRAND[s.b].col;cx.fillRect(q.x-56,q.y-30,112,12);cx.strokeStyle=ink;cx.lineWidth=4;cx.strokeRect(q.x-56,q.y-30,112,60);
-   cx.fillStyle=ink;cx.font='900 13px "Archivo Black",sans-serif';cx.fillText('BOSS FILE',q.x,q.y+8);cx.font='700 10px "Space Mono",monospace';cx.fillText('HP x'+bossFile(s.b).k.toFixed(2),q.x,q.y+24)}}
+   cx.fillStyle=ink;cx.font='900 13px "Archivo Black",sans-serif';cx.fillText('BOSS FILE',q.x,q.y+8);cx.font='700 10px "Space Mono",monospace';cx.fillText(bossFile(s.b).bros.map(q=>q[0].split(' ')[0].replace("'",'')+' x'+q[5].toFixed(2)).join(' '),q.x,q.y+24)}}
  for(const b of WORDER){const q=G.world.rides&&G.world.rides[b];if(!q||!G.arenas[b].dead||G.stores[b].closed)continue;
   cx.fillStyle=ART.shadow;cx.fillRect(q.x-34+8,q.y-34+8,68,68);cx.fillStyle='#ff2fb0';cx.fillRect(q.x-34,q.y-34,68,68);cx.strokeStyle=ink;cx.lineWidth=4;cx.strokeRect(q.x-34,q.y-34,68,68);
   cx.fillStyle=ink;cx.font='900 13px "Archivo Black",sans-serif';cx.fillText('RIDE',q.x,q.y-2);cx.font='700 11px "Space Mono",monospace';cx.fillText($$(CFG.rideFee),q.x,q.y+16)}
@@ -2730,12 +2787,16 @@ function hud(){const p=G.p,D=G.dir;
   iv.innerHTML=`<b class="hd">INVENTORY <span class="nt">(I)</span></b><div class="mlabel">Installed</div><div class="tstrip">${stripHTML(g)}</div>
   <div class="mlabel">Tags not installed · ${st.length}</div>${st.map(id=>{const t=g.cards[id],T=TAGS[t];return`<div class="ivt" style="--c:${BRAND[T.brand].col};--a:${BRAND[T.brand].acc}"><b ${bfa(T.brand)}>${t}</b> <span>${T.brand} · ${T.phase}${W_(t)>1?' · '+W_(t)+' slots':''}</span></div>`}).join('')||'<div class="nt">none</div>'}
   <div class="nt">Install at a workbench in any add-on room. Loot bag: ${p.bag.length} item${p.bag.length===1?'':'s'}.</div>`}}
+ {const bb=el('bossbar'),f=G.fight,list=f?G.en.filter(e=>e.boss&&e.wing===f):[];bb.style.display=f&&!G.tut?'block':'none';
+  if(f&&!G.tut){const rows=(f==='RED'?['big','lil']:[null]).map(k=>{const e=list.find(x=>k?x.bro===k:true),nm=k==='big'?'BIG BRO':k==='lil'?"LIL' BRO":'STAND-IN',dead=!e||e.dead,hp=dead?0:Math.max(0,e.hp);
+   return`<div class="bb${dead?' dn':e.rage?' rg':''}"><b>${nm}${!dead&&e.rage?' RAGE':''}</b><div class="tr"><div class="fl" style="width:${dead?0:clamp(hp/e.max,0,1)*100}%"></div></div><span>${dead?'DOWN':Math.ceil(hp)}</span></div>`}).join('');
+   bb.innerHTML=`<b class="hd">${bossName(f)} ${chip(f)}</b>${rows}`}}
  {const bf=el('bfile'),r=ROOMS[G.room],on=!G.tut&&r&&r.kind==='tag'&&r.t===4&&!G.arenas[r.b].dead;bf.style.display=on?'block':'none';
-  if(on){const f=bossFile(r.b);bf.innerHTML=`<b class="hd">BOSS FILE // BOXY BROS ${chip(r.b)} ${BRAND[r.b].name}</b>
+  if(on){const f=bossFile(r.b);bf.innerHTML=`<b class="hd">BOSS FILE // ${bossName(r.b)} ${chip(r.b)} ${BRAND[r.b].name}</b>
   <table class="bft"><tr><th></th><th>HP</th><th>HIT</th><th>SPEED</th><th>REBATE</th></tr>${f.bros.map(q=>`<tr><td>${q[0]}</td><td>${Math.round(q[1])}</td><td>${q[2].toFixed(1)}</td><td>${q[3]}</td><td>${$$(q[4])}</td></tr>`).join('')}</table>
-  <div>Upgrade pool <b>${$$(f.pool)}</b> → boss HP <b>×${f.k.toFixed(2)}</b> · enemy damage <b>×${f.dmgMul.toFixed(2)}</b> · kill payouts <b>×${f.payMul.toFixed(2)}</b></div>
-  <div class="mlabel">Upgrades bought with your fees · ${f.ups.length}</div>${f.ups.map(u=>`<div>${fmtT(u.t)} ${u.why} ${$$(u.fee)} → ${u.u}</div>`).join('')||'<div class="nt">none yet</div>'}
-  <div class="nt">Both brothers fight together; when one goes down the other gets 30% faster. Every ${15}s the arena calls in rushers and a Temp pack. Live: any fee you pay now changes these numbers.</div>`}}
+  <div>${r.b} upgrade pool <b>${$$(f.pool)}</b> → ${f.bros.map(q=>q[0]+' HP <b>×'+q[5].toFixed(2)+'</b>').join(' · ')} · enemy damage <b>×${f.dmgMul.toFixed(2)}</b> · kill payouts <b>×${f.payMul.toFixed(2)}</b></div>
+  <div class="mlabel">Upgrades bought with fees in this store · ${f.ups.length}</div>${f.ups.map(u=>`<div>${fmtT(u.t)} ${u.why} ${$$(u.fee)} → ${u.bro?(u.bro==='big'?'Big Bro':"Lil' Bro")+' HP, ':''}${u.u}</div>`).join('')||'<div class="nt">none yet</div>'}
+  <div class="nt">${r.b==='RED'?`Big Bro walks you down and slams; Lil' Bro runs the arena edge and shoots. Two health bars. When one goes down the other enrages: move x${CFG.rageSpd}, attack x${CFG.rageAtk}, and Adrenaline stops applying. Each upgrade lands on one Bro.`:'Stand-in boss until the '+r.b+' boss is designed.'} Every 15 s the arena calls in rushers and a Temp pack. Live: any fee you pay in this store changes these numbers. Beat one boss per day.</div>`}}
  // minimap (BLU 100%)
  const mp=el('map');{mp.style.display='block';const m=mp.getContext('2d'),B=G.tut?{x:TUT_X-60,y:TUT_Y-300,w:TUT_BUILT*TUT_S+120,h:TUT_H+600}:{x:clamp(p.x-2500,0,W-5000),y:clamp(p.y-1500,0,8000-3000),w:5000,h:3000},k=Math.min(300/B.w,180/B.h),X=v=>(v-B.x)*k,Y=v=>(v-B.y)*k;m.fillStyle='#0d0d0d';m.fillRect(0,0,300,180);for(const rm of ROOMS){if(!!G.tut!==(rm.tut!=null))continue;m.fillStyle=rm.fl;m.fillRect(X(rm.rect.x),Y(rm.rect.y),rm.rect.w*k,rm.rect.h*k)}m.fillStyle=ART.wall;for(const r of G.solids)m.fillRect(X(r.x),Y(r.y),Math.max(1,r.w*k),Math.max(1,r.h*k));m.fillStyle='#e5332a';for(const e of G.en)if(e.vis)m.fillRect(X(e.x)-1.5,Y(e.y)-1.5,3,3);m.fillStyle='#ff2fb0';m.fillRect(X(p.x)-2.5,Y(p.y)-2.5,5,5)}
 }
@@ -3000,7 +3061,7 @@ function showStart(){paused=true;
  const gunSum=`${chip(g.frame)} ${PARTS.frame[g.frame].name} · ${PARTS.chamber[g.chamber].name} · ${PARTS.barrel[g.barrel].name} · ${chip(am)} ${PARTS.ammo[am].name}`;
  const gunVal=`${chip(g.frame)}${chip(g.chamber)}${chip(g.barrel)}${chip(am)} · ${RR.widths} tag${RR.widths===1?'':'s'} · ${$$(rp)}/round`;
  const healBody=`<div class="pick">${BR.map(b=>`<button data-prov="${b}" class="${opts.prov===b?'on':''}">${b}</button>`).join('')}</div><p style="margin:4px 0">${$$(BRAND[opts.prov].base)} per HP at baseline. Versus your ${chip(am)} ammo: <b>${hs}</b> (${hs==='Positive'?'-15%':hs==='Negative'?'+15%':'no change'}). Cards carried: ${chip('GLD')} sprint, ${chip('RED')} dash, ${chip('BLU')} zap, ${chip('GRN')} hop.</p>`;
- const relBody=`<table class="web">${web}</table><p style="margin:6px 0 0;opacity:.75">${CFG.brandMix?`Store enemies roll a primary brand from the day seed (bulk-order Temps share one brand per order); the BOXY BROS and the audit courier stay ${chip('GRN')}.`:`Today's enemies, the BOXY BROS included, are all ${chip('GRN')}.`} Ammo stance is checked against the enemy's brand; your heal provider is checked against your ammo brand. Negative +25% damage and double kill nudge; Positive -20% damage, 25% of the killing round added to the rebate; Tentative rolls 0.8x to 1.3x per hit.</p>`;
+ const relBody=`<table class="web">${web}</table><p style="margin:6px 0 0;opacity:.75">${CFG.brandMix?`Store enemies roll a primary brand from the day seed (bulk-order Temps share one brand per order); store bosses take their store's brand (the BOXY BROS are ${chip('RED')}) and the audit courier stays ${chip('GRN')}.`:`Today's enemies, the BOXY BROS included, are all ${chip('GRN')}.`} Ammo stance is checked against the enemy's brand; your heal provider is checked against your ammo brand. Negative +25% damage and double kill nudge; Positive -20% damage, 25% of the killing round added to the rebate; Tentative rolls 0.8x to 1.3x per hit.</p>`;
  const priceBody=`<table class="web">${price}</table><p style="margin:6px 0 0;opacity:.75">Opening prices at baseline Worth. Everything moves with the live market: a round is one share (Worth x $${CFG.pricePerWorth}${CFG.ammoMarkup!==1?' x '+CFG.ammoMarkup:''}), heals bill your provider's Worth per HP (+/-15% by stance), abilities bill the selected card at the ability brand's Worth x $${CFG.abilityK}. Every wing's room 3 has its brand's three machines (ammo, health, buff). Market events: ${BR.map(b=>chip(b)+' '+EV[b]).join(' &nbsp; ')}; triggers are not disclosed, follow the brand-colored signals in the store.</p>`;
  const notesBody=`<div class="mpn"><b class="hd">New in this pass: hub and brand wings</b><ul>
 <li>You still start in the Entrance. Its north door opens into the HUB, and four brand wings hang off the hub: ${chip('BLU')} west, ${chip('RED')} east, ${chip('GLD')} and ${chip('GRN')} north. Take them in any order.</li>
@@ -3119,13 +3180,13 @@ function showStart(){paused=true;
  <li>BANK cash is $300, not the $1000 test value, so heal bills and APR can push you into Sudden Death. Any charge that takes cash negative triggers it.</li>
  <li>Card abilities bill the currently selected card at the ability brand's Worth x $10; each ability's power still follows its own card's credit used. At the selected card's limit the charge goes to BANK.</li>
  <li>Loans, debt collectors, Fence and Hoard are stubbed. At 0 HP you pay the Medical Bill, every enemy is cleared out, the store you went down in resets and you respawn in its Free Sample room (sample stays taken, inventory kept), or the run ends. Pocketed loot is valued at Settlement but not sold.</li>
- <li>BOXY BROS are treated as GRN-primary. Director runs Kill and Drain only; Trick and Taunt need traps and routing.</li>
+ <li>Store bosses: the BOXY BROS hold the RED store; GLD, BLU and GRN have a stand-in boss until theirs are designed. One boss per day, beaten bosses never return, all four wins the game, and 0 HP with zero Savings is game over. Savings only drops through card tiers in this build (no morning withdrawal yet), so game over is rare here. Director runs Kill and Drain only; Trick and Taunt need traps and routing.</li>
  <li>Pay-to-pass upgrade: Kill gives enemies +15% damage, Drain cuts kill payouts 15%. Performance bonus is multiplied by 1 + LoanTotal / 100.</li></ul></details>
  `;
  scr.style.display='flex';scr.innerHTML=`<div class="in box mp">
  <div class="mast"><div><div class="kick">InDebtEd · brand wings</div><h1>The Morning Paper</h1></div><div class="ed">EDITION #${EDITION}<br><span>fixed day seed</span></div></div>
  ${tipSlip('paper')}
- <div class="lede"><b class="hd">BOXY BROS announce "Flagship Defense Initiative"</b><p>Budget 1.0x: home-brand ${chip('GRN')} stock, standard arena. Every pay-to-pass fee you hand over makes them stronger than this paper says.</p></div>
+ ${bossStories()}
  <div class="mlabel hd">Opening bell <span>▲▼ = today's market event</span></div>
  <div class="mtiles">${tiles}</div>
  <div class="you"><div class="yl"><div class="mlabel hd" style="margin:0 0 4px">Your day</div><div>${gunSum}</div><div style="margin-top:3px">Heal provider ${chip(opts.prov)} <b>${hs}</b> · ${$$(rp)} a round</div></div><button id="fpo2" style="flex:none">Fine Print</button><button id="tutgo" style="flex:none">${tutSeen()?'Orientation':'New here? Orientation'}</button><button class="go" id="go">Enter the store</button></div>
@@ -3142,21 +3203,30 @@ function showStart(){paused=true;
  scr.querySelectorAll('details.mpx').forEach(d=>d.addEventListener('toggle',()=>{d.open?MPO.add(d.dataset.mp):MPO.delete(d.dataset.mp)}));
  bindGun(showStart);bindCards(showStart);
  scr.querySelectorAll('[data-prov]').forEach(b=>b.onclick=()=>{opts.prov=b.dataset.prov;showStart()});
- el('go').onclick=()=>{newRun(opts);resume()};el('tutgo').onclick=startTut;el('fpo2').onclick=()=>finePrint(showStart);bindTune()}
+ el('go').onclick=()=>{newRun(opts);resume()};{const nc=el('ncw');if(nc)nc.onclick=()=>{newCareer();showStart()}}el('tutgo').onclick=startTut;el('fpo2').onclick=()=>finePrint(showStart);bindTune()}
 
+/* Morning paper boss stories (2026-11-30): every store boss gets a story; a beaten boss's story is replaced by an ad
+   featuring Ed and never comes back. Ad copy and stand-in stories are placeholders. */
+const ED_AD={GLD:'"I walked into the Sanctum and walked out blessed." Ed, Redeemer',RED:'"Two brothers. One afternoon." Ed, Redeemer',
+ BLU:'"The keynote is over. I was the announcement." Ed, Redeemer',GRN:'"The canopy is open to the public now." Ed, Redeemer'};
+function bossStories(){const bt=opts.beaten||[],n=bt.length;
+ const one=b=>bt.includes(b)?`<div class="bstory ad"><div class="adk">ADVERTISEMENT</div><b class="hd">ED // ${BRAND[b].name} STORE: UNDER NEW MANAGEMENT</b><p>${ED_AD[b]}. This space was the ${bossName(b)}'s.</p></div>`
+  :b==='RED'?`<div class="bstory"><b class="hd">BOXY BROS announce "Flagship Defense Initiative"</b><p>${chip('RED')} Big Bro walks you down; Lil' Bro runs the arena edge and shoots. Two health bars. Drop one and the other enrages. Budget 1.0x: home-brand stock, standard arena. Every fee paid in the ${chip('RED')} store makes them stronger than this paper says, one Bro at a time.</p></div>`
+  :`<div class="bstory"><b class="hd">${BRAND[b].name} names "interim" store boss // details to follow</b><p>${chip(b)} The ${b} store's boss isn't designed yet. A stand-in holds the boss room. Fees paid in the ${chip(b)} store make it stronger.</p></div>`;
+ return`<div class="lede"><div class="mlabel hd" style="margin:0 0 4px">Store bosses <span>${n<4?'beat one per day · '+n+' of 4 beaten':'all four beaten · you won'}</span></div><div class="bstories">${WORDER.map(one).join('')}</div>${n>=4?'<p><button class="go" id="ncw">Start a new career</button></p>':''}</div>`}
 function pause(){paused=true;IN.fire=false;scr.style.display='flex';scr.innerHTML=`<div class="in box"><h1>Paused</h1><p><button class="go" id="res">Resume</button> <button id="rs">${G&&G.tut?'Restart Orientation':'Restart run'}</button> <button id="bk">Back to morning paper</button> <button id="fpo">Fine Print</button></p>${G&&G.tut?'<p><button id="tsk">Skip this room</button> <button id="tlv">Leave Orientation</button></p>':''}${tuneHTML()}</div>`;
  el('res').onclick=resume;el('rs').onclick=()=>{if(G&&G.tut)startTut();else{newRun(opts);resume()}};el('bk').onclick=()=>{if(G&&G.tut)newRun(opts);showStart()};el('fpo').onclick=()=>finePrint(pause);bindTune();
  if(G&&G.tut){el('tsk').onclick=()=>{tutSkip();resume()};el('tlv').onclick=()=>{newRun(opts);showStart()}}}
 function resume(){paused=false;scr.dataset.tip='';scr.style.display='none';keys.clear();IN.pressed.clear();drawDraft()}
-function showEnd(){if(G.over&&G.over.kind==='tut'){showTutDone();return}paused=true;IN.fire=false;const o=G.over,st=G.st,D=G.dir,win=o.kind==='win';
+function showEnd(){if(G.over&&G.over.kind==='tut'){showTutDone();return}paused=true;IN.fire=false;const o=G.over,st=G.st,D=G.dir,win=o.kind==='win'||o.kind==='boss',won=o.kind==='win',gover=o.kind==='gameover';
  const segs=SEG_ROOMS.map(k=>{const s=G.seg[k],r=ROOMS[k];return`<tr><td>${chip(r.b)} ${r.k} ${ROOM_NAME[r.b][r.k-1]}</td><td>${s.passed?'paid to pass':s.cleared?s.tClear.toFixed(0)+'s':s.entered?'not cleared':'not reached'}</td><td>${CFG.segExpected}s</td></tr>`}).join('')+WORDER.map(b=>`<tr><td>${chip(b)} BOSS</td><td>${G.arenas[b].dead?'cleared':G.arenas[b].entered?'not cleared':'not reached'}</td><td>—</td></tr>`).join(''),left=o.kind==='leave',nw=WORDER.filter(b=>G.arenas[b].dead).length;
  const kl=Object.keys(st.kills).map(k=>NAME[k]+' '+st.kills[k]).join(', ')||'none';
  const nk=Object.keys(st.kills).reduce((a,k)=>a+st.kills[k],0);let floor$=0;for(const d of G.drops)floor$+=d.v;for(const q of G.rebq)floor$+=q.v;
  const ev=G.events.map(e=>`${chip(e.b)} ${e.dir>0?'▲':'▼'} ${e.type}: ${e.prevented?'prevented':e.fired?'fired at '+fmtT(e.at):'expired'}`).join('<br>');
  const picks=G.picks.map(q=>fmtT(q[0])+' '+chip(q[1])+' '+PERK[q[2]].n).join('<br>')||'none';
  el('draft').style.display='none';
- scr.style.display='flex';scr.innerHTML=`<div class="in box"><h1>${win?'Settlement // Walk home':left?'Left early // Walk home':'Run over'}</h1>${tipSlip(win||left?'settle':'runover')}${(()=>{if(!o.dep){o.dep=true;o.savAdd=o.kind==='dead'?0:Math.max(0,o.cash)+o.bonusFinal;opts.savings+=o.savAdd;saveCards()}return`<p><b>Savings</b> ${o.savAdd?'+'+$$(o.savAdd)+' (cash on hand + performance bonus) → ':''}<b>${$$(opts.savings)}</b>. Spend it on card tiers at the morning paper.</p>`})()}
- <p>${win?'All four BOXY BROS franchises liquidated. No combat after leaving the store.':left?'You walked out with '+nw+' of 4 wings cleared. Leaving before the end forfeits the loot bag ('+$$(G.lootLost||0)+' of items left behind).':'0 HP and cash could not cover the '+$$(o.bill)+' Medical Bill.'} Time in store ${fmtT(o.time)}.</p>
+ scr.style.display='flex';scr.innerHTML=`<div class="in box"><h1>${won?'You win // All four bosses beaten':gover?'Game over // Zero Savings':win?'Settlement // Walk home':left?'Left early // Walk home':'Run over'}</h1>${tipSlip(win||left?'settle':'runover')}${(()=>{if(!o.dep){o.dep=true;o.savAdd=o.kind==='dead'||gover?0:Math.max(0,o.cash)+o.bonusFinal;opts.savings+=o.savAdd;saveCards()}return`<p><b>Savings</b> ${o.savAdd?'+'+$$(o.savAdd)+' (cash on hand + performance bonus) → ':''}<b>${$$(opts.savings)}</b>. Spend it on card tiers at the morning paper.</p>`})()}
+ <p>${won?'The last store boss is down. That was all four: you win the game. Start a new career from the button below.':gover?'You hit 0 HP with zero Savings. There is nothing left to cover you: your career is over.':win?bossName(G.dayBoss)+' beaten ('+G.beaten.length+' of 4). One boss per day, so you went home. They will not be back; tomorrow\'s paper runs an ad in their place. No combat after leaving the store.':left?'You walked out with '+nw+' of 4 wings cleared. Leaving before the end forfeits the loot bag ('+$$(G.lootLost||0)+' of items left behind).':'0 HP and cash could not cover the '+$$(o.bill)+' Medical Bill.'} Time in store ${fmtT(o.time)}.</p>
  <div class="cols"><div><h2>Money</h2><table>
  <tr><td>Cash at exit</td><td>${$$(o.cash)}</td></tr><tr><td>Unpaid card balances (open question)</td><td>${$$(o.owed)}</td></tr>
  <tr><td>Earned (rebates collected + smashing)</td><td>${$$(st.earn)}</td></tr><tr><td>&nbsp;&nbsp;of which smashing</td><td>${$$(st.smash$)}</td></tr>
@@ -3179,9 +3249,9 @@ function showEnd(){if(G.over&&G.over.kind==='tut'){showTutDone();return}paused=t
  </div><div><h2>Pace</h2><table><tr><th>Segment</th><th>Cleared in</th><th>Expected</th></tr>${segs}</table>
  <p style="margin:6px 0">Gun: ${PARTS.frame[G.gun.frame].name} frame, ${PARTS.chamber[G.gun.chamber].name} chamber, ${PARTS.barrel[G.gun.barrel].name} barrel, ${G.p.ammo} ammo.<br>Kills: ${kl}. Best combo: ${G.combo.best>=0?CTIER[G.combo.best]:'none'}. Damage taken: ${st.dmg.toFixed(0)}.<br>Director spent ${D.spent.toFixed(0)} budget and ordered ${D.temps} Temps, ended at Tier ${D.tier}, BossUpgradePool ${$$(D.pool)}.</p>
  <h2>Director log</h2><div style="max-height:230px;overflow:auto;border:3px solid var(--ink);padding:5px;font-size:11px;background:#fff">${D.log.map(l=>fmtT(l[0])+' '+l[1]).join('<br>')}</div></div></div>
- <p style="margin-top:14px"><button class="go" id="rs">Run again</button> <button id="bk">Back to morning paper</button></p>${tuneHTML()}</div>`;
- el('rs').onclick=()=>{newRun(opts);resume()};el('bk').onclick=showStart;bindTune()}
-onEnd=showEnd;
+ <p style="margin-top:14px">${won||gover?'<button class="go" id="nc">Start a new career</button> ':'<button class="go" id="rs">Run again</button> '}<button id="bk">Back to morning paper</button></p>${tuneHTML()}</div>`;
+ if(won||gover)el('nc').onclick=()=>{newCareer();showStart()};else el('rs').onclick=()=>{newRun(opts);resume()};el('bk').onclick=showStart;bindTune()}
+onEnd=showEnd;onBeat=b=>{if(!opts.beaten.includes(b)){opts.beaten.push(b);saveBeaten()}};
 /* ---- Ed's walk cycle (2026-11-28, after OTXO): two legs stride out from under the body along the direction of travel.
    Phase advances with distance covered, so speed (walk, GLD sprint, slowdowns) sets the cadence; feet settle side by side when he stops.
    Legs follow movement, not aim, so strafing and backpedalling read. Grey exoskeleton shins, black boots (Ed concept, Nov 2026). */
@@ -3202,7 +3272,7 @@ function drawLegs(p,lift){const W_=G.walk||(G.walk={lx:p.x,ly:p.y,ph:0,amp:0,a:M
 /* ---- First-time notices: browser side ---- */
 const TIPS={
  paper:{t:'The Morning Paper',b:'The whole day is set when you wake up. Each tile is a brand\'s opening price per round; ▲ or ▼ marks that brand\'s market event today. You get the brand and direction, never the trigger or the place: look for brand-colored signals in the store. Set your loadout, Tag Bench and heal provider here before you go in.'},
- gate:{t:'Pay to pass',b:'A combat room\'s exit stays shut until the room is clear. Pay the fee at the exit to leave now: the room is skipped and everything in it leaves. Every fee goes into the BOXY BROS\' upgrade pool and buys the store a free upgrade, so the boss gets stronger.'},
+ gate:{t:'Pay to pass',b:'A combat room\'s exit stays shut until the room is clear. Pay the fee at the exit to leave now: the room is skipped and everything in it leaves. Every fee goes into the store\'s own boss upgrade pool and buys the store a free upgrade, so that store\'s boss gets stronger.'},
  hubdoor:{t:'Free Sample',b:'The door to the hub locked behind you. Each store opens with three free samples of its brand: take one and the other two lock for the day. Going back to the hub before you beat this store\'s boss costs a fee, and that fee feeds the boss. Between combat rooms, add-on rooms sell tags from every brand; install them at the workbench. The last one shows the boss\'s file.'},
  sd:{t:'Sudden Death',b:'Your cash is below $0, from a heal bill or card APR. While you\'re negative, the next hit takes you straight to 0 HP, and the debt grows every market tick. Get back to $0 or more (rebates, smashing merch) and it lifts.'},
  zero:{t:'Medical Bill',b:'You hit 0 HP. Your heal provider charged a Medical Bill to your cash. Every enemy was cleared out, the store you went down in was reset (rooms, add-on stock, shelves), and you are back in its Free Sample room. Your sample stays taken, and your inventory and installed tags are kept. The bill follows your provider\'s Worth. If your cash can\'t cover it, the run ends and the cash you were carrying is lost.'},
@@ -3266,7 +3336,7 @@ onBench=()=>{paused=true;IN.fire=false;BN.run=true;opts.gun=G.gun;openBench(()=>
 window.__game={get G(){return G},IN,CFG,step,draftPick,draftReroll,draftBanish,toggleWallet,opts,spawn,damageEnemy,cam:()=>[camX,camY,SC]};
 newRun(opts);showStart();
 }
-if(HEADLESS)module.exports={tutSkip,tutChecks,TUT_DEF,tp_,doorOf,newRun,step,IN,CFG,bfs,flowDir,los,get G(){return G},payZone,hubZone,rideZone,shopNear,benchNear,buyTag,resetStore,bossFile,tagShopPrice,WSEQ,exitDoorI,BOSS_DOOR,uOf,onRoom,gateFee,hubFee,rebuildSolids,kill,use,damageEnemy,roomOf,ROOMS,RIDX,WORDER,CPS,CP_OF,doorOf,wp,STEP,BRAND,BR,PERKS,draftPick,draftReroll,draftBanish,xpNeed,rerollPrice,pickupRadius,PARTS,TAGS,FRAME_CFG,GUN_DEFAULT,cloneGun,WGAMES,toggleWallet,capacity,loadedTags,loadedWidth,buildRound,previewRound,activeSeq,migrateGun,planRound,addStacks,TAGS,zap,bar,capOwe,inZone,power,charge,abilityCharge,fireEvent,spawn,flankSpot,lookedAt};
+if(HEADLESS)module.exports={tutSkip,tutChecks,TUT_DEF,tp_,doorOf,newRun,step,IN,CFG,bfs,flowDir,los,get G(){return G},startBoss,bossUpgrade,zeroHP,enrage,react,perimAt,bossName,ET,payZone,hubZone,rideZone,shopNear,benchNear,buyTag,resetStore,bossFile,tagShopPrice,WSEQ,exitDoorI,BOSS_DOOR,uOf,onRoom,gateFee,hubFee,rebuildSolids,kill,use,damageEnemy,roomOf,ROOMS,RIDX,WORDER,CPS,CP_OF,doorOf,wp,STEP,BRAND,BR,PERKS,draftPick,draftReroll,draftBanish,xpNeed,rerollPrice,pickupRadius,PARTS,TAGS,FRAME_CFG,GUN_DEFAULT,cloneGun,WGAMES,toggleWallet,capacity,loadedTags,loadedWidth,buildRound,previewRound,activeSeq,migrateGun,planRound,addStacks,TAGS,zap,bar,capOwe,inZone,power,charge,abilityCharge,fireEvent,spawn,flankSpot,lookedAt};
 </script>
 </body>
 </html>
