@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-11-30 (branch `boxy-bros`): the Boxy Bros are the RED boss; one boss per day; win and game over
+Spec: `claude/store_structure_v1` (Store bosses) and the design reference (Target System, Win and lose conditions) in the Production Management project.
+- **The BOXY BROS hold the RED store only.** GLD, BLU and GRN bosses aren't designed yet, so each of those boss rooms has a single **STAND-IN BOSS** (the old Big Box AI with its telegraphed charge, `hp_standin` 1900).
+- **Big Bro:** extra large (`bigR` 52) and slow (`bigSpd` 55). Walks you down and slams for `bigDmg` 22 when he reaches you. No charge.
+- **Lil' Bro:** runs laps of the arena edge (`lilEdge` 60 px in from the walls, `lilSpd` 190), flipping direction now and then, and fires a 3-shot spread whenever he can see you.
+- **Two health bars:** a BOXY BROS panel at the top of the screen during the fight, one bar per Bro (stand-in bosses get one).
+- **Rage:** when one Bro goes down the other enrages: move x`rageSpd` (1.5), attack / fire rate x`rageAtk` (1.5). Tell: a steam burst on enrage, then a constant coolant-cyan glow; his bars turn cyan and read RAGE. Replaces the old +30% speed.
+- **Adrenaline:** before rage, a hit on a Bro can start RED's Adrenaline (`bossAdr` 0.5 chance per reaction roll; later hits stack and refresh it as normal). Bosses take no other reaction. Rage doesn't stack with it: an enraged Bro drops his stacks and gains no more.
+- **Each store has its own BossUpgradePool.** Pay-to-pass and HUB door fees only strengthen the boss of the store they were paid in. The Bros share the RED pool, but each fee's HP goes to **one Bro or the other** (seeded roll). The boss file shows each Bro's HP multiplier and which Bro every upgrade went to. The Director's free upgrade (enemy damage / kill payouts) is unchanged and still store-wide.
+- **One boss per day:** beating a store boss shuts the other stores for the day, and the day ends (Walk Home settlement) as soon as you're back in the hub, by ride or on foot.
+- **Beaten bosses never come back:** saved in the browser (`indebted_bosses_v1`). Their store stays shut on later days, and the morning paper replaces their story with an **ad featuring Ed**.
+- **Morning paper:** a Store bosses section with one story per boss (Boxy Bros for RED, a stand-in story for the rest) and a count of bosses beaten. Ad copy and the stand-in stories are placeholders.
+- **Win:** beating the fourth boss wins the game (You win screen). **Game over:** hitting 0 HP with zero Savings ends the game at once, with no Medical Bill respawn. Both screens offer **Start a new career**, which resets Savings, card tiers and beaten bosses (the gun, tags and settings are kept). Savings only drops through card tiers in this build (no morning withdrawal yet), so game over is rare here.
+- New Tuning values: `bigSpd`, `bigR`, `bigDmg`, `lilSpd`, `lilEdge`, `rageSpd`, `rageAtk`, `bossAdr`, `hp_standin`.
+
 ## 2026-11-29 (branch `red-dash-shove`): the RED dash shoves shelves and crushes
 - **Ramming a shelf ends the dash and shoves it.** Below 100% RED card power it's the old nudge. From 100% up the shelf slides for real: `shoveD1` 60 px at 100%, `shoveD2` 120 px at 200%, `shoveDMax` 200 px at max power. Heavy shelves go as little as half as far. Merch spills off the shelf and the screen shakes. Ed no longer tunnels through shelves at dash speed.
 - **A shoved shelf stays where it lands** (no spring back to its spot) until the store resets on a death. It stops on walls, closed doors, other shelves and **door gaps**, so it can't block a doorway. The pathing grid updates once it stops.
