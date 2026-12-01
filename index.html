@@ -413,6 +413,7 @@ const CFG_DEF=[
 ['auraRadius','Buff unit: aura radius (px)',220,'I'],
 ['Enemies (HP / Director cost / kill rebate)'],
 ['enemyScale','Enemy count multiplier (waves, packs, caps)',.5,'A'],
+['room1Scale','Combat room 1: extra count multiplier',.25,'A'],['room2Scale','Combat room 2: extra count multiplier',.5,'A'],
 ['hp_rusher','Rusher HP',80,'I'],['cost_rusher','Rusher budget cost',8,'I'],['pay_rusher','Rusher rebate at baseline Worth ($)',3,'I'],
 ['hp_ranged','Ranged HP',100,'I'],['cost_ranged','Ranged budget cost',12,'I'],['pay_ranged','Ranged rebate at baseline Worth ($)',4,'I'],
 ['hp_tank','Stalling tank HP',450,'I'],['cost_tank','Tank budget cost',18,'I'],['pay_tank','Tank rebate at baseline Worth ($)',8,'I'],
@@ -585,7 +586,10 @@ const PLATES={rusher:2,ranged:3,buffer:2,flanker:2,shipper:2,drone:0,courier:2,t
 function segWaves(ri){const r=ROOMS[ri];return WAVES[r.b][r.k]}
 // Enemy count multiplier: ES() scales any head count; waveList() keeps an even spread of each wave's mix.
 function ES(n){return Math.max(1,Math.round(n*CFG.enemyScale))}
-function waveList(k,w){const L=segWaves(k)[w],n=Math.min(L.length,ES(L.length)),o=[];for(let i=0;i<n;i++)o.push(L[Math.floor(i*L.length/n)]);return o}
+// Early-room easing: combat rooms 1 and 2 of every wing stack an extra multiplier on top of enemyScale.
+function roomScale(k){const r=ROOMS[k];return r&&r.kind==='combat'?(r.k===1?CFG.room1Scale:r.k===2?CFG.room2Scale:1):1}
+function ESr(k,n){return Math.max(1,Math.round(n*CFG.enemyScale*roomScale(k)))}
+function waveList(k,w){const L=segWaves(k)[w],n=Math.min(L.length,ESr(k,L.length)),o=[];for(let i=0;i<n;i++)o.push(L[Math.floor(i*L.length/n)]);return o}
 const roomName=i=>i>=0&&ROOMS[i]?ROOMS[i].name:'DOORWAY';
 const CTIER=['BRONZE','SILVER','GOLD','PLATINUM','INDEBTED!!!'],CMULT=[1,1.5,2,2.5,3];
 const SIZE={S:{r:7,slots:1,k:'merchS'},M:{r:10,slots:2,k:'merchM'},L:{r:14,slots:3,k:'merchL'}};
@@ -1285,7 +1289,7 @@ function mkSeg(){return{entered:false,cleared:false,tEnter:0,tClear:0,mods:[],wa
 function segTotal(k){return segWaves(k).reduce((a,w,i)=>a+waveList(k,i).length,0)+G.seg[k].mods.length}
 function spawnWave(k){const s=G.seg[k],p=G.p,list=waveList(k,s.wave).concat(s.wave===0?s.mods:[]);const SP=roomSpawns(k);let pts=SP.filter(q=>hyp(q[0]-p.x,q[1]-p.y)>330);if(!pts.length)pts=SP;
  list.forEach((t,i)=>{const q=pts[i%pts.length];spawn(t,q[0]+(G.rng()-.5)*70,q[1]+(G.rng()-.5)*70,{seg:k,scripted:true,b:ROOMS[k].b})});s.wave++;
- spawnPack(k,ES(CFG.wavePack))}
+ spawnPack(k,ESr(k,CFG.wavePack))}
 function float(x,y,txt,col){G.fl.push({x,y,txt,col:col||'#0d0d0d',t:1});if(G.fl.length>60)G.fl.shift()}
 function head(b,txt){G.head={b,txt,n:G.head.n+1};G.heads.push([G.t,b,txt]);G.newsQ.push({b,txt})}
 function dlog(s){G.dir.log.push([G.t,s])}
@@ -2158,17 +2162,17 @@ function directorCycle(){const D=G.dir,p=G.p,room=G.room,seg=G.seg[room],rk=ROOM
  const mix=ap==='Kill'?[['rusher',.3],['ranged',.25],['buffer',.15],['flanker',.15],['shipper',.15]]:[['tank',.45],['ranged',.3],['rusher',.25]];
  const roll=()=>{let r=G.rng();for(const m of mix){if(r<m[1])return m[0];r-=m[1]}return mix[0][0]};
  if(seg&&!seg.cleared&&!(ap==='Kill'&&S.hp<.3)){
-  const alive=G.en.filter(e=>!e.dead&&!e.boss&&!e.scripted&&e.type!=='fodder'&&e.type!=='target').length,cap=ES(3+tier);
+  const alive=G.en.filter(e=>!e.dead&&!e.boss&&!e.scripted&&e.type!=='fodder'&&e.type!=='target').length,cap=ESr(room,3+tier);
   for(let i=0;i<(tier===3?2:1);i++){if(alive+i>=cap)break;const type=roll(),cost=CFG['cost_'+type];
    if(D.budget-cost>=reserve){D.budget-=cost;D.spent+=cost}
    else if(tier===3){D.loan+=cost;D.spent+=cost;if(!D.borrowed){D.borrowed=true;dlog('LevelBudget exhausted: Director is borrowing (LoanTotal)')}}
    else break;
    const q=spawnPt(room);spawn(type,q[0],q[1],{seg:room,b:G.rng()<.7?wb:rollBrand()})}
   // bulk order: a pack of Temps every few cycles, sized by approach
-  D.hc++;if(D.hc>=CFG.hordeEvery){const want=Math.min(ES(ap==='Kill'?CFG.packKill:CFG.packDrain),ES(CFG.fodderCap)-fodderAlive()),cost=want*CFG.cost_fodder;
+  D.hc++;if(D.hc>=CFG.hordeEvery){const want=Math.min(ESr(room,ap==='Kill'?CFG.packKill:CFG.packDrain),ES(CFG.fodderCap)-fodderAlive()),cost=want*CFG.cost_fodder;
    if(want>=3&&D.budget-cost>=reserve){D.hc=0;D.budget-=cost;D.spent+=cost;spawnPack(room,want);dlog('Bulk order ('+ap+'): '+want+' TEMPS for '+cost.toFixed(0)+' budget')}}}
  if(wb)for(let k=rk+1;k<=4;k++){const s=G.seg[RIDX[wb+k]];if(!s||s.entered)continue;
-  if(s.mods.length<ES(2)){const type=ap==='Kill'?(G.rng()<.5?'ranged':'buffer'):'tank',cost=CFG['cost_'+type];if(D.budget-cost>=reserve+10){D.budget-=cost;D.spent+=cost;s.mods.push(type);dlog('ModifySegment('+wb+' '+k+', '+ap+'): +'+NAME[type])}}break}
+  if(s.mods.length<ESr(RIDX[wb+k],2)){const type=ap==='Kill'?(G.rng()<.5?'ranged':'buffer'):'tank',cost=CFG['cost_'+type];if(D.budget-cost>=reserve+10){D.budget-=cost;D.spent+=cost;s.mods.push(type);dlog('ModifySegment('+wb+' '+k+', '+ap+'): +'+NAME[type])}}break}
 }
 function onRoom(k){if(k<0)return;G.room=k;const D=G.dir,s=G.seg[k],r=ROOMS[k];
  if(r.id==='HUB'){G.cp={x:CPS[1][0],y:CPS[1][1]};

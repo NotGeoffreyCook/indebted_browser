@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-01 (branch `early-room-counts`): fewer enemies in combat rooms 1 and 2
+- **Combat room 1 runs at 25% of its current head count; combat room 2 at 50%.** Applies in every wing, on top of the global `enemyScale`. Covers the scripted waves, the Temp pack that rides with each wave, the Director's reinforcement cap and bulk orders while you're in the room, and the extra units the Director pre-loads into those rooms.
+- Two new Tuning entries: `room1Scale` (.25) and `room2Scale` (.5). Every count still rounds to at least 1, so room 1's waves are now a single scripted enemy plus about 2 Temps, and the Director's bulk orders (minimum 3 Temps) don't fire there.
+- Rooms 3, 4 and the boss arenas are unchanged.
+
 ## 2026-12-01 (branch `hud-damage-card-bar`): damage numbers on tag badges; the card is the credit bar
 - **Tag badges show damage, not letters.** The row of impact-tag badges (CL, SH, EX…) now shows how much damage each tag dealt, in the tag's brand colour and firing order. `-` means the tag dealt no damage itself (Holdover, Accelerant, a Cluster with nothing to split). Over 999 reads as `1.2K`.
 - **Fragments and shards report back.** Fragment damage is split across the tags that made the fragments, in proportion to how many each added (Shrapnel 20 + Cluster 20 → half each). Flechette shards count for Flechette.
