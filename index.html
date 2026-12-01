@@ -66,11 +66,9 @@ body:not(.dbg) #evp,body:not(.dbg) #map{display:none!important}
 #evp .st{font-weight:700}#evp .st.f{background:var(--ink);color:#fff;padding:0 4px}#evp .st.x{opacity:.55;text-decoration:line-through}
 #ban{left:50%;top:calc(var(--tb,150px) + 14px);transform:translateX(-50%);width:min(620px,70vw);display:none;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);background:var(--paper);padding:0}
 #ban .bt{color:var(--ink);font-family:'Archivo Black',sans-serif;padding:5px 10px;font-size:15px}#ban .bs{padding:5px 10px;font-weight:700}
-.card .cb{position:relative}.card .kn{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .card .pw.hi{font-weight:700}.card .pw.mx{font-weight:700;background:var(--ink);color:#fff;padding:0 3px;animation:pl2 .5s steps(2) infinite}@keyframes pl2{50%{color:#ff2fb0}}
 .card .ow{opacity:.6}.card .ow.hot{opacity:1;background:var(--ink);color:#ffd84a;padding:0 3px;font-weight:700}
 .card .lt.vc{background:#ffb000!important;animation:pl .6s steps(2) infinite}@keyframes pl{50%{background:#5a3b00!important}}
-.card .cb.full{animation:fb .4s steps(2) infinite}@keyframes fb{50%{background:#ff2fb0}}
 .bar{height:16px;border:3px solid var(--ink);background:#fff;position:relative;margin:3px 0 6px}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--grn)}
 .row{display:flex;justify-content:space-between;gap:8px}
@@ -82,7 +80,12 @@ body:not(.dbg) #evp,body:not(.dbg) #map{display:none!important}
 .card .dt{display:flex;gap:8px;align-items:center;margin:5px 0 4px;font-size:11px;line-height:1.35}
 .card .chipg{flex:none;width:30px;height:22px;border:2px solid var(--ink);border-radius:4px;background:linear-gradient(90deg,transparent 45%,rgba(13,13,13,.55) 45% 55%,transparent 55%),linear-gradient(0deg,transparent 30%,rgba(13,13,13,.55) 30% 38%,transparent 38% 62%,rgba(13,13,13,.55) 62% 70%,transparent 70%),#e8d38a}
 .card .lt{position:absolute;top:3px;right:3px;width:9px;height:9px;border:2px solid var(--ink);border-radius:50%;background:#555}
-.card .cb{height:6px;background:rgba(0,0,0,.6);margin-top:3px}.card .cb i{display:block;height:100%;background:#fff}
+.card.w,.card.big{overflow:hidden}
+.card .cfl{position:absolute;inset:0;padding:inherit;color:var(--ink)}
+.card .cfl.full{animation:cfull .4s steps(2) infinite}@keyframes cfull{50%{filter:brightness(1.35) saturate(1.4)}}
+.card .ckn{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,253,246,.8);box-shadow:-2px 0 0 rgba(13,13,13,.55);pointer-events:none}
+.card .cfe{position:absolute;top:0;bottom:0;width:3px;margin-left:-3px;background:var(--ink);pointer-events:none}
+.card .ow{opacity:1;font-weight:700}.card .cv .ow.hot{background:var(--ink);color:#ffd84a}.card .xb{background:rgba(127,127,127,.35)}
 .card .xb{height:4px;background:rgba(0,0,0,.45);margin-top:2px}.card .xb i{display:block;height:100%;background:var(--mag)}
 .pk{font-size:10px;margin-top:5px;line-height:1.35}
 #dir{left:262px;top:calc(var(--tb,150px) + 10px);display:none;width:300px;padding:8px 10px;font-size:11px;line-height:1.45}
@@ -797,6 +800,7 @@ function fxTag(tag,ch){const x=ch.x,y=ch.y,T=TAGS[tag],b=T.brand,e=ch.e&&!ch.e.d
  case'Redacted':pxBurst('glitch',x,y,b);break;case'Catalyst':pxBurst('sparkle',x,y,b);break;case'Holdover':pxBurst('ringIn',x,y,b);break;
  case'Accelerant':pxBurst('embers',x,y,b,{n:10});break;case'Chain Reaction':pxBurst('flash',x,y,'RED');pxEmit(1,{x,y,c:'#fff',kind:'flash',r:10,l0:.06,l1:.08});break;
  case'Joint Venture':pxBurst('swirl',x,y,b,{b2:'GLD'});break;case'Arc Bolt':pxBurst('spark',x,y,b,{n:6});break;default:pxBurst('spark',x,y,b)}}
+const dmgAb=v=>!(v>=.5)?'-':v<1000?String(Math.round(v)):v<9950?(v/1000).toFixed(1)+'K':Math.round(v/1000)+'K'; // tag badges show the damage that tag dealt; '-' = none
 // ---- live chains in the store ----
 function startChain(s,e,x,y,baseD){const R=s.plan;if(!R)return;const ctx={frag:s.jfrag||0,embedded:0,accel:false,prevImpact:null,arcBase:0,clustered:false};
  if(R.mods.magnet&&G.loose>0){ctx.frag+=G.loose;pxBurst('magnet',x,y,'GLD');G.loose=0}
@@ -807,21 +811,23 @@ function chainEnv(ch){const tgt=()=>ch.e&&!ch.e.dead&&hyp(ch.e.x-ch.x,ch.e.y-ch.
   hit:(d,b)=>{const e=tgt();if(e&&d>0)damageEnemy(e,d,{b:ch.b})},
   blast:(r,d,b)=>{pxBurst('blast',ch.x,ch.y,b,{r});G.shake=Math.max(G.shake||0,3);if(d>0)blast(ch.x,ch.y,r,d,ch.b,true)},
   shards:(n,d,b)=>{const near=G.en.filter(o=>!o.dead&&o.born<=0&&hyp(o.x-ch.x,o.y-ch.y)<180).sort((p,q)=>hyp(p.x-ch.x,p.y-ch.y)-hyp(q.x-ch.x,q.y-ch.y));
-   for(let i=0;i<n;i++){const o=near.length?near[i%near.length]:null,a=o?Math.atan2(o.y-ch.y,o.x-ch.x)+(G.rng()-.5)*.25:G.rng()*7;G.fragP.push({x:ch.x,y:ch.y,vx:Math.cos(a)*520,vy:Math.sin(a)*520,t:.45,dmg:d/n,b,shard:true,ch:null})}},
+   for(let i=0;i<n;i++){const o=near.length?near[i%near.length]:null,a=o?Math.atan2(o.y-ch.y,o.x-ch.x)+(G.rng()-.5)*.25:G.rng()*7;G.fragP.push({x:ch.x,y:ch.y,vx:Math.cos(a)*520,vy:Math.sin(a)*520,t:.45,dmg:d/n,b,shard:true,ch:null,pop:ch.curPop})}},
   backfire:(n)=>{const p=G.p;for(let i=0;i<n;i++){const a=Math.atan2(p.y-ch.y,p.x-ch.x)+(i-.5)*.25;G.eshots.push({x:ch.x,y:ch.y,vx:Math.cos(a)*380,vy:Math.sin(a)*380,dmg:CFG.fragDmg*1.5,life:1.2,b:'RED'})}},
   arc:(d,b)=>{let best=null,bd=230;for(const o of G.en){if(o.dead||o.born>0||o===ch.e)continue;const q=hyp(o.x-ch.x,o.y-ch.y);if(q<bd){bd=q;best=o}}
    if(best){pxEmit(1,{x:ch.x,y:ch.y,x2:best.x,y2:best.y,c:BRAND[b].col,kind:'bolt',l0:.18,l1:.2});pxEmit(1,{x:ch.x,y:ch.y,x2:best.x,y2:best.y,c:BRAND[b].acc,kind:'bolt',l0:.12,l1:.14});pxBurst('spark',best.x,best.y,b,{n:6});damageEnemy(best,d,{b:ch.b})}else pxBurst('flash',ch.x,ch.y,b)}}}
 function updChains(dt){for(const ch of G.chains){ch.t-=dt;const imp=ch.R.plan.imp;if(ch.e&&!ch.e.dead){ch.x=ch.e.x-(ch.ox||0);ch.y=ch.e.y-(ch.oy||0)} // the queue rides on its target while it lives, then stays where it fell
-  while(ch.t<=0&&ch.i<imp.length){const st=imp[ch.i],T=TAGS[st.tag],label=tagStep(st,ch,chainEnv(ch));fxTag(st.tag,ch);
-   {const q={x:ch.x,y:ch.y-14,ab:T.ab,b:T.brand,label,t:Math.max(1.1,(imp.length-ch.i)*CFG.tagDelay+.6),T:0,ch,k:ch.i,n:imp.length,off:((ch.pull||0)%3)*-22};q.T=q.t;ch.lastPop=q;G.pops.push(q)}G.st.tagFires++;
+  while(ch.t<=0&&ch.i<imp.length){const st=imp[ch.i],T=TAGS[st.tag],q={x:ch.x,y:ch.y-14,ab:'-',v:0,b:T.brand,label:'',t:Math.max(1.1,(imp.length-ch.i)*CFG.tagDelay+.6),T:0,ch,k:ch.i,n:imp.length,off:((ch.pull||0)%3)*-22},f0=ch.ctx.frag,tap=G.dmgTap;
+   G.dmgTap=q;ch.curPop=q;q.label=tagStep(st,ch,chainEnv(ch));G.dmgTap=tap;ch.curPop=null;if(ch.ctx.frag>f0)(ch.fragSrc=ch.fragSrc||[]).push([q,ch.ctx.frag-f0]);fxTag(st.tag,ch); // the badge counts what this tag dealt; fragments it made report back to it
+   q.T=q.t;ch.lastPop=q;G.pops.push(q);G.st.tagFires++;
    const e=ch.e&&!ch.e.dead?ch.e:null;ch.i++;ch.t+=CFG.tagDelay*(e&&e.stunUntil>G.t?.5:1)}
   if(ch.i>=imp.length&&!ch.done){ch.done=true;releaseFrags(ch)}}
  G.chains=G.chains.filter(c=>!c.done)}
-function releaseFrags(ch){const n=Math.min(80,Math.round(ch.ctx.frag));if(n<=0)return;const acc=ch.ctx.accel;
- for(let i=0;i<n;i++){const a=G.rng()*Math.PI*2,sp=260+G.rng()*220;G.fragP.push({x:ch.x,y:ch.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:.42+G.rng()*.15,dmg:CFG.fragDmg+(acc&&ch.b==='RED'?CFG.fragDmg*1.6:0)+(acc&&ch.b==='BLU'?CFG.fragDmg*1.3:0),b:ch.b,ch,acc})}}
+function releaseFrags(ch){const n=Math.min(80,Math.round(ch.ctx.frag));if(n<=0)return;const acc=ch.ctx.accel,src=ch.fragSrc||[],tot=src.reduce((a,x)=>a+x[1],0)||1;
+ const popAt=i=>{let u=(i+.5)/n*tot;for(const x of src){if(u<x[1])return x[0];u-=x[1]}return ch.lastPop}; // each fragment reports to the tag that made it, in proportion
+ for(let i=0;i<n;i++){const a=G.rng()*Math.PI*2,sp=260+G.rng()*220;G.fragP.push({x:ch.x,y:ch.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:.42+G.rng()*.15,dmg:CFG.fragDmg+(acc&&ch.b==='RED'?CFG.fragDmg*1.6:0)+(acc&&ch.b==='BLU'?CFG.fragDmg*1.3:0),b:ch.b,ch,acc,pop:popAt(i)})}}
 function updFrags(dt){for(const f of G.fragP){f.t-=dt;const n=3;for(let k=0;k<n&&f.t>0;k++){f.x+=f.vx*dt/n;f.y+=f.vy*dt/n;
    if(inSolid(f.x,f.y)){f.t=0;f.hit=true;if(!f.shard)G.loose=Math.min(CFG.looseCap,G.loose+1);break}
-   for(const e of G.en){if(e.dead||e.born>0||hyp(e.x-f.x,e.y-f.y)>e.r+2)continue;damageEnemy(e,f.dmg,{b:f.b,dx:f.vx/600,dy:f.vy/600});pxBurst('spark',f.x,f.y,f.b,{n:2});
+   for(const e of G.en){if(e.dead||e.born>0||hyp(e.x-f.x,e.y-f.y)>e.r+2)continue;{const tap=G.dmgTap;if(f.pop&&G.pops.includes(f.pop))G.dmgTap=f.pop;damageEnemy(e,f.dmg,{b:f.b,dx:f.vx/600,dy:f.vy/600});G.dmgTap=tap}pxBurst('spark',f.x,f.y,f.b,{n:2});
     if(!f.shard&&f.ch&&f.ch.fragSt<CFG.fragStackCap){f.ch.fragSt++;addStacks(e,1+(f.acc&&f.b==='GLD'?1:0),f.b,null)}
     if(f.acc&&f.b==='GRN'&&!f.shard){const v=.25*liveW('GRN');addCash(v);G.st.earn+=v;pxBurst('coins',f.x,f.y,'GRN',{n:2})}
     f.t=0;f.hit=true;break}}
@@ -830,7 +836,7 @@ function updFrags(dt){for(const f of G.fragP){f.t-=dt;const n=3;for(let k=0;k<n&
 // ---- status stacks: per enemy, once per life, lost if the cooldown runs out ----
 function addStacks(e,n,b,dual){if(e.dead||n<=0)return;e.lastStk=Math.max(e.lastStk||0,G.t);e.stkB=b;
  if(dual&&!e.dSpent){e.dstk=Math.min(CFG.statusAt,(e.dstk||0)+n/2);if(e.dstk>=CFG.statusAt){e.dSpent=true;const k=stanceKind(dual,b);
-   if(k==='conflict'){damageEnemy(e,CFG.cancelBurst,{b});e.stk=0;e.dstk=0;G.pops.push({x:e.x,y:e.y-e.r-26,ab:'DF',b:dual,label:STATUS[dual].name+' × '+STATUS[b].name+' CANCEL · +'+CFG.cancelBurst,t:1.3,T:1.3,off:0});return}
+   if(k==='conflict'){damageEnemy(e,CFG.cancelBurst,{b});e.stk=0;e.dstk=0;G.pops.push({x:e.x,y:e.y-e.r-26,ab:dmgAb(CFG.cancelBurst),b:dual,label:STATUS[dual].name+' × '+STATUS[b].name+' CANCEL · +'+CFG.cancelBurst,t:1.3,T:1.3,off:0});return}
    applyStatus(e,dual);if(k==='support'){n=CFG.statusAt}}}
  if(e.spent)return;e.stk=Math.min(CFG.statusAt,(e.stk||0)+n);if(e.stk>=CFG.statusAt){e.spent=true;applyStatus(e,b)}}
 function applyStatus(e,b){const base=Math.max(e.lastD||0,CFG.maxDamage*liveW(b));G.st.statuses++;
@@ -1553,8 +1559,8 @@ function blast(x,y,r,dmg,b,merch){const kb=CFG.blastKb*Math.min(1,dmg/30);
 function impact(s,e,w){const px=s.x,py=s.y,R=s.plan;
  if(e){let base=shotDmg(s)*stanceMul(stance(s.b,e.b));
   if(R&&R.capacitor&&!s.capDone){s.capDone=true;const c=G.capS;
-   if(c.hits<2){c.hits++;c.store+=base;c.t=G.t;physHit(e,s);pxBurst('charge',px,py,'BLU');G.pops.push({x:px,y:py-14,ab:'CP',b:'BLU',label:'STORED '+Math.round(base)+' · HIT '+c.hits+'/3',t:1.1,T:1.1,off:0});base=0}
-   else{hitEnemy(e,s);const rel=c.store*1.5;pxBurst('release',px,py,'BLU');if(rel>0)damageEnemy(e,rel,{b:s.b});G.pops.push({x:px,y:py-14,ab:'CP',b:'BLU',label:'RELEASE +'+Math.round(rel),t:1.2,T:1.2,off:0,big:true});G.capS={hits:0,store:0,t:0}}}
+   if(c.hits<2){c.hits++;c.store+=base;c.t=G.t;physHit(e,s);pxBurst('charge',px,py,'BLU');G.pops.push({x:px,y:py-14,ab:'-',b:'BLU',label:'STORED '+Math.round(base)+' · HIT '+c.hits+'/3',t:1.1,T:1.1,off:0});base=0}
+   else{hitEnemy(e,s);const rel=c.store*1.5;pxBurst('release',px,py,'BLU');if(rel>0)damageEnemy(e,rel,{b:s.b});G.pops.push({x:px,y:py-14,ab:dmgAb(rel),b:'BLU',label:'RELEASE +'+Math.round(rel),t:1.2,T:1.2,off:0,big:true});G.capS={hits:0,store:0,t:0}}}
   else hitEnemy(e,s);
   e.lastD=Math.max(base,e.lastD||0);
   if(R&&e.lastPull!==s.pull){e.lastPull=s.pull;addStacks(e,R.widths,s.b,R.mods.dual)}
@@ -1763,7 +1769,7 @@ function hitEnemy(e,pr){const s=stance(pr.b,e.b);let d=shotDmg(pr)*stanceMul(s);
  G.st.hits++;sfxImpact(pr);physHit(e,pr);pxBurst('hit',e.x-(pr.dx||0)*e.r,e.y-(pr.dy||0)*e.r,pr.b,{a:Math.atan2(-(pr.dy||0),-(pr.dx||0)),n:pr.dm<.5?3:6});damageEnemy(e,d,{b:pr.b,cost:pr.cost,s,dx:pr.dx,dy:pr.dy});react(e,'hit',pr);
  const n=pk('arc');if(n){const near=G.en.filter(o=>o!==e&&!o.dead&&o.born<=0&&hyp(o.x-e.x,o.y-e.y)<130).sort((a,b)=>hyp(a.x-e.x,a.y-e.y)-hyp(b.x-e.x,b.y-e.y)).slice(0,n);
   for(const o of near){G.fx.push({k:'arc',x:e.x,y:e.y,x2:o.x,y2:o.y,t:.12});damageEnemy(o,d*.35,{b:pr.b,s:stance(pr.b,o.b)})}}}
-function damageEnemy(e,d,src){if(e.dead)return;src=src||{};if(e.radUntil>G.t)d*=1.1;if(e.stunUntil>G.t)d*=1.25;e.dmgTaken=(e.dmgTaken||0)+d;if(e.p0){if(e.plates>0){d*=1-CFG.plateArmor;e.ph-=d;if(e.ph<=0){let dx=src.dx,dy=src.dy;if(dx==null){const a=G.rng()*7;dx=Math.cos(a);dy=Math.sin(a)}popPlate(e,dx,dy)}}else d*=CFG.coreMult}e.hp-=d;bleed(e,src,d);e.flash=.08;if(e.type!=='fodder'&&d>=.5){const bb=src.b||G.p.ammo;if(e.fl&&e.fl.b===bb&&e.fl.t>.85&&G.fl.includes(e.fl)){e.fl.v+=d;e.fl.txt=String(Math.round(e.fl.v));e.fl.x=e.x;e.fl.t=1}else{e.fl={x:e.x+(Math.random()-.5)*16,y:e.y-e.r-22,v:d,txt:String(Math.round(d)),col:BRAND[bb].col,b:bb,t:1,dmg:true};G.fl.push(e.fl)}}if(e.hp<=0)kill(e,src||{})}
+function damageEnemy(e,d,src){if(e.dead)return;src=src||{};if(e.radUntil>G.t)d*=1.1;if(e.stunUntil>G.t)d*=1.25;e.dmgTaken=(e.dmgTaken||0)+d;if(e.p0){if(e.plates>0){d*=1-CFG.plateArmor;e.ph-=d;if(e.ph<=0){let dx=src.dx,dy=src.dy;if(dx==null){const a=G.rng()*7;dx=Math.cos(a);dy=Math.sin(a)}popPlate(e,dx,dy)}}else d*=CFG.coreMult}e.hp-=d;if(G.dmgTap){const q=G.dmgTap;q.v=(q.v||0)+d;q.ab=dmgAb(q.v);if(q.t<.6)q.t=.6}bleed(e,src,d);e.flash=.08;if(e.type!=='fodder'&&d>=.5){const bb=src.b||G.p.ammo;if(e.fl&&e.fl.b===bb&&e.fl.t>.85&&G.fl.includes(e.fl)){e.fl.v+=d;e.fl.txt=String(Math.round(e.fl.v));e.fl.x=e.x;e.fl.t=1}else{e.fl={x:e.x+(Math.random()-.5)*16,y:e.y-e.r-22,v:d,txt:String(Math.round(d)),col:BRAND[bb].col,b:bb,t:1,dmg:true};G.fl.push(e.fl)}}if(e.hp<=0)kill(e,src||{})}
 function comboTier(n){return n>=35?4:n>=20?3:n>=10?2:n>=5?1:n>=1?0:-1}
 // REBATES: enemies drop rebate slips, not cash. Value = base x (enemy brand Worth / its baseline Worth), so at baseline it matches the old payout
 // and it rises and falls with that brand's share price. Picking one up pays down the card you're holding; whatever's left goes to BANK cash.
@@ -2526,6 +2532,7 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
  for(const s of G.shots){if(s.beam){cx.strokeStyle=BRAND[s.b].col;cx.lineWidth=5;cx.beginPath();cx.moveTo(s.x0,s.y0);cx.lineTo(s.x,s.y);cx.stroke();cx.strokeStyle=BRAND[s.b].acc;cx.lineWidth=1.5;cx.stroke();continue}pxShot(s)}
  for(const f of G.fragP)pxFrag(f);
  pxDraw();
+ for(const q of G.pops)if(q.ch)q.ch.bw=Math.max(q.ch.bw||0,(String(q.ab).length*4+3)*2); // size the row before drawing so badges never overlap
  for(const q of G.pops)pxPop(q);
  for(const s of G.eshots){cx.fillStyle='#0d0d0d';cx.beginPath();cx.arc(s.x,s.y,6.5,0,7);cx.fill();cx.fillStyle=BRAND[s.b].acc;cx.beginPath();cx.arc(s.x,s.y,4.8,0,7);cx.fill();cx.fillStyle=BRAND[s.b].col;cx.beginPath();cx.arc(s.x,s.y,3.3,0,7);cx.fill()}
  // fx
@@ -2592,9 +2599,9 @@ function drawProgress(vw){if(G.tut)return;const S=2,k=G.room,r=ROOMS[k]||{},W0=2
   cx.fillStyle='#0d0d0d';cx.fillRect(px,py,8,8);cx.fillStyle=done?BRAND[b].col:here?'#ff2fb0':'#f4f1e8';cx.fillRect(px+S,py+S,4,4)}});
  const s=G.seg[k];if(s&&s.clearT>0&&Math.floor(s.clearT*6)%2===0){cx.fillStyle=BRAND.GRN.col;cx.fillRect(x0-S*3,y0-S*3,W0+6*S,S);cx.fillRect(x0-S*3,y0+h+S*2,W0+6*S,S)}}
 // ---- pixel art layer for rounds and tags (2 px grid) ----
-const PF={W:'101101101111101',I:'111010010010111',Y:'101101010010010','/':'001001010100100',0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001001010010',8:'111101111101111',9:'111101111001111',A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',X:'101101010101101'};
+const PF={'-':'000000111000000','.':'000000000000010',W:'101101101111101',I:'111010010010111',Y:'101101010010010','/':'001001010100100',0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001001010010',8:'111101111101111',9:'111101111001111',A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',X:'101101010101101'};
 function pxText(c,str,x,y,s,col){c.fillStyle=col;let x0=x;for(const ch of str){const g=PF[ch];if(g)for(let i=0;i<15;i++)if(g[i]==='1')c.fillRect(x0+(i%3)*s,y+Math.floor(i/3)*s,s,s);x0+=4*s}}
-function pxBadge(c,x,y,ab,b,s){const w=11*s,h=9*s,x0=Math.round(x-w/2),y0=Math.round(y-h/2);c.fillStyle=BRAND[b].acc;c.fillRect(x0+s,y0+s,w+2*s,h+2*s);c.fillStyle='#0d0d0d';c.fillRect(x0-s,y0-s,w+2*s,h+2*s);c.fillStyle=BRAND[b].col;c.fillRect(x0,y0,w,h);pxText(c,ab,x0+2*s,y0+2*s,s,'#0d0d0d')}
+function pxBadge(c,x,y,ab,b,s){ab=String(ab);const w=(ab.length*4+3)*s,h=9*s,x0=Math.round(x-w/2),y0=Math.round(y-h/2);c.fillStyle=BRAND[b].acc;c.fillRect(x0+s,y0+s,w+2*s,h+2*s);c.fillStyle='#0d0d0d';c.fillRect(x0-s,y0-s,w+2*s,h+2*s);c.fillStyle=BRAND[b].col;c.fillRect(x0,y0,w,h);pxText(c,ab,x0+2*s,y0+2*s,s,'#0d0d0d')}
 const snap=(v,S)=>Math.round(v/S)*S;
 function pxShot(s){const S=2,col=BRAND[s.b].col,acc=BRAND[s.b].acc,R=s.plan,tc=R&&R.seq.length?R.seq.map(x=>BRAND[TAGS[x.tag].brand].col):[acc],sz=s.slug?8:s.dm<.5?4:6;
  for(let k=4;k>=1;k--){const q=Math.max(S,sz-k*S),tx=snap(s.x-s.dx*k*5,S),ty=snap(s.y-s.dy*k*5,S);cx.globalAlpha=1-k*.15;cx.fillStyle=tc[(k-1)%tc.length];cx.fillRect(tx-q/2,ty-q/2,q,q)} // the trail carries the round's tag colours, in slot order
@@ -2602,7 +2609,7 @@ function pxShot(s){const S=2,col=BRAND[s.b].col,acc=BRAND[s.b].acc,R=s.plan,tc=R
 function pxFrag(f){const S=2,x=snap(f.x,S),y=snap(f.y,S);if(f.shard){cx.fillStyle=BRAND[f.b].col;for(let k=0;k<3;k++)cx.fillRect(snap(f.x-f.vx*.008*k,S),snap(f.y-f.vy*.008*k,S),S,S);return}
  cx.fillStyle='#0d0d0d';cx.fillRect(x-S,y-S,S*3,S*3);cx.fillStyle=f.acc?BRAND[f.b].acc:BRAND[f.b].col;cx.fillRect(x,y,S,S)}
 function pxPop(q){const a=Math.min(1,q.t/.3);let x=q.x,y;
- if(q.ch){const n=Math.min(q.n,7),c=q.ch;x=c.x+((q.k%7)-(n-1)/2)*26;y=c.y-46+q.off-(q.k>=7?20:0)-(q.t<.3?(.3-q.t)*30:0)} // a chain's badges form a row in firing order
+ if(q.ch){const n=Math.min(q.n,7),c=q.ch;x=c.x+((q.k%7)-(n-1)/2)*Math.max(26,(c.bw||22)+6);y=c.y+(c.e?c.e.r:14)+22+(q.k>=7?22:0)+(q.t<.3?(.3-q.t)*30:0)} // the per-tag breakdown sits under the target; the running total floats above it // a chain's badges form a row in firing order
  else{const k=1-q.t/q.T;y=q.y-k*26+q.off}
  cx.globalAlpha=a;pxBadge(cx,x,y,q.ab,q.b,q.big?3:2);
  if(q.bench){cx.font='700 11px "Space Mono",monospace';cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='#fffdf6';const lx=q.ch?q.ch.x:x,ly=y-16;cx.strokeText(q.label,lx,ly);cx.fillStyle='#0d0d0d';cx.fillText(q.label,lx,ly);cx.textAlign='left'}
@@ -2718,12 +2725,14 @@ function newsTick(){if(NEWS.g!==G){NEWS={cur:null,done:true,g:G};newsShow(G.head
 // the selected ammo and what one pull costs, tag surcharge included
 function ammoMenu(){const p=G.p,A=BRAND[p.ammo],R=buildRound(G.gun,G.gs,p.ammo,1),base=roundPrice(p.ammo),tc=R.tagCost,n=FRAME_CFG[G.gun.frame].count+pk('bundle'),per=base+tc;
  return`<div class="am"><span class="chip" style="background:${A.col};box-shadow:2px 2px 0 ${A.acc}">${p.ammo}</span><span class="al">AMMO<small>${tc>0?$$(base)+' + '+$$(tc)+' tags':$$(base)+' per round'}${n>1?' · '+n+' rnds':''}</small></span><b>${$$(per*n)}<small> / PULL</small></b></div>`}
-function cardBits(cd){const f=bar(cd),z=inZone(cd),zp=z?clamp((f-(1-CFG.vcZone))/CFG.vcZone,0,1):0;
- return{f,z,full:f>=.999,fill:z?`repeating-linear-gradient(135deg,${mixC('#ffd84a','#ff2fb0',zp)} 0 ${7-4*zp}px,#0d0d0d ${7-4*zp}px ${9-4*zp}px)`:'#fff',pw:power(cd)}}
-function cardBar(cd,k){return`<div class="cb ${k.full?'full':''}"><i style="width:${k.f*100}%;background:${k.fill}"></i><b class="kn" style="left:${(1-CFG.vcZone)*100}%"></b></div><div class="xb"><i style="width:${Math.min(100,cd.xp/xpNeed(cd.lv)*100)}%"></i></div>`}
-function cardFull(cd,i){const k=cardBits(cd);return`<i class="lt ${k.z&&!cd.light?'vc':''}" style="background:${cd.light>0?'#3f6':cd.light<0?'#f22':'#555'}"></i><div class="ch"><b>${i+1} ${cd.b}</b> T${cd.tier||1}<span class="ow ${k.z?'hot':''}">${$$(cd.bal)} / $${cd.limit}</span><span class="pw ${k.full?'mx':k.pw>=2?'hi':''}">${k.full?'MAX ':''}${(k.pw*100).toFixed(0)}%</span></div><div class="dt"><i class="chipg"></i><span>BAR ${Math.round(k.f*100)}% · LIMIT $${cd.limit}<br>OWED ${$$(cd.bal)} · PWR ${(k.pw*100).toFixed(0)}%</span></div>${cardBar(cd,k)}`}
-function cardPeek(cd,i){const k=cardBits(cd);return`<div class="ch"><b>${i+1} ${cd.b}</b> T${cd.tier||1}</div>${cd.b==='BLU'&&cp('disclosure')?`<div class="pr" style="font-size:9px">APR ${$$(cd.bal*CFG.aprPct/100)} in ${Math.ceil(G.aprT)}s · owe ${$$(cd.bal)} at home</div>`:''}<div class="pr"><span class="ow ${k.z?'hot':''}">${$$(cd.bal)}<small>/${cd.limit}</small></span><span class="pw ${k.full?'mx':k.pw>=2?'hi':''}">${(k.pw*100).toFixed(0)}%</span></div>${cardBar(cd,k)}`}
-function cardSkin(e,cd){e.style.background=BRAND[cd.b].col;e.style.boxShadow='4px 4px 0 '+BRAND[cd.b].acc}
+function cardBits(cd){const f=bar(cd),z=inZone(cd),zp=z?clamp((f-(1-CFG.vcZone))/CFG.vcZone,0,1):0,kn=(1-CFG.vcZone)*100,col=BRAND[cd.b].col,zc=mixC('#ffd84a','#ff2fb0',zp),sw=9-4*zp;
+ return{f,z,full:f>=.999,kn,fill:`repeating-linear-gradient(135deg,${zc} 0 ${sw}px,${col} ${sw}px ${sw*2}px) right 0 top 0/${100-kn}% 100% no-repeat,${col}`,pw:power(cd)}}
+// the card is the credit bar: the brand colour fills it left to right as credit is used, the dark part is credit left
+function cardBar(cd,k){return`<div class="xb"><i style="width:${Math.min(100,cd.xp/xpNeed(cd.lv)*100)}%"></i></div>`}
+function cardWrap(inner,k){const f=k.f*100;return`<div class="cv">${inner}</div><div class="cv cfl ${k.full?'full':''} ${k.z?'vz':''}" style="clip-path:inset(0 ${(100-f).toFixed(2)}% 0 0);background:${k.fill}">${inner}</div><i class="ckn" style="left:${k.kn}%"></i>${f>.5&&f<99.5?`<i class="cfe" style="left:${f.toFixed(2)}%"></i>`:''}`}
+function cardFull(cd,i){const k=cardBits(cd);return cardWrap(`<i class="lt ${k.z&&!cd.light?'vc':''}" style="background:${cd.light>0?'#3f6':cd.light<0?'#f22':'#555'}"></i><div class="ch"><b>${i+1} ${cd.b}</b> T${cd.tier||1}<span class="ow ${k.z?'hot':''}">${$$(cd.bal)} / $${cd.limit}</span><span class="pw ${k.full?'mx':k.pw>=2?'hi':''}">${k.full?'MAX ':''}${(k.pw*100).toFixed(0)}%</span></div><div class="dt"><i class="chipg"></i><span>CREDIT USED ${Math.round(k.f*100)}%${k.z?' · VALUED CUSTOMER':''}<br>OWED ${$$(cd.bal)} · PWR ${(k.pw*100).toFixed(0)}%</span></div>${cardBar(cd,k)}`,k)}
+function cardPeek(cd,i){const k=cardBits(cd);return cardWrap(`<div class="ch"><b>${i+1} ${cd.b}</b> T${cd.tier||1}</div>${cd.b==='BLU'&&cp('disclosure')?`<div class="pr" style="font-size:9px">APR ${$$(cd.bal*CFG.aprPct/100)} in ${Math.ceil(G.aprT)}s · owe ${$$(cd.bal)} at home</div>`:''}<div class="pr"><span class="ow ${k.z?'hot':''}">${$$(cd.bal)}<small>/${cd.limit}</small></span><span class="pw ${k.full?'mx':k.pw>=2?'hi':''}">${(k.pw*100).toFixed(0)}%</span></div>${cardBar(cd,k)}`,k)}
+function cardSkin(e,cd){e.style.background=mixC(BRAND[cd.b].col,'#0d0d0d',.8);e.style.color=BRAND[cd.b].col;e.style.boxShadow='4px 4px 0 '+BRAND[cd.b].acc}
 // the wallet is built once per run; cards keep their elements so they can slide
 function walletBuild(){const B=el('blt');let h='<div class="wal">';G.cards.forEach((cd,i)=>{h+=`<div class="wpk" style="z-index:${i+1}"><div class="card w in" id="wc${i}"></div></div>`});
  h+='<div class="wfront">'+G.cards.map(()=>'<i></i>').join('')+'<b>WALLET</b></div></div><div class="pk" id="wpk"></div>';B.innerHTML=h;B.dataset.run=G.runId}
@@ -3020,7 +3029,7 @@ function benchFire(){const g=opts.gun,L=laneFX(),R=buildRound(g,{cycle:0,burst:0
    arc:(d,b)=>laneEmit(1,{x:240,y:46,x2:282,y2:52,c:[BRAND[b].col],kind:'bolt',l:.2,g:0,s0:0,s1:0})};
   const step=()=>{if(!BN.open){L.busy=false;return}if(ch.i>=R.plan.imp.length){const n=Math.min(60,Math.round(ch.ctx.frag));if(n)laneEmit(n,{x:240,y:48,c:[A.col,A.acc],s0:60,s1:160,l:.5,s:1});
     L.log.push(`<div class="lr tot"><span>TOTAL${n?' + '+n+' FRAGMENTS':''}</span><b>${Math.round(ch.D)}</b></div>`);el('blog').innerHTML=L.log.join('');L.busy=false;return}
-   const st=R.plan.imp[ch.i],T=TAGS[st.tag],before=ch.D,label=tagStep(st,ch,env);L.pops.push({ab:T.ab,b:T.brand,t:performance.now(),label});
+   const st=R.plan.imp[ch.i],T=TAGS[st.tag],before=ch.D,label=tagStep(st,ch,env);L.pops.push({ab:dmgAb(ch.D-before),b:T.brand,t:performance.now(),label});
    L.log.push(`<div class="lr im" style="--c:${BRAND[T.brand].col}"><span>${(ch.i*CFG.tagDelay).toFixed(2)}s · ${label}</span><b>${ch.D>before?'+'+Math.round(ch.D-before)+' → ':''}${Math.round(ch.D)}</b></div>`);el('blog').innerHTML=L.log.join('');const lg=el('blog');lg.scrollTop=lg.scrollHeight;
    ch.i++;setTimeout(step,CFG.tagDelay*1000)};step()},320)}
 function laneDraw(){const cv=el('blane');if(!cv)return;const c=cv.getContext('2d'),L=laneFX(),now=performance.now();c.imageSmoothingEnabled=false;
@@ -3036,7 +3045,7 @@ function laneDraw(){const cv=el('blane');if(!cv)return;const c=cv.getContext('2d
   else if(p.kind==='bolt'){c.fillStyle=p.c;for(let q=0;q<=6;q++){const u=q/6;R(p.c,p.x+(p.x2-p.x)*u+(q%6?(Math.random()-.5)*6:0),p.y+(p.y2-p.y)*u+(q%6?(Math.random()-.5)*6:0),2,2)}}
   else{p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y>65){p.y=65;p.vy*=-.3;p.vx*=.6}R(p.c,p.x,p.y,p.s,p.s);if(p.kind==='shard')R(p.c,p.x-p.vx*.01,p.y-p.vy*.01,1,1)}}
  c.globalAlpha=1;
- for(let i=L.pops.length-1;i>=0;i--){const q=L.pops[i],a=(now-q.t)/1000;if(a>1.1){L.pops.splice(i,1);continue}pxBadge(c,240+[0,-18,16][i%3],22-a*14,q.ab,q.b,1)}}
+ for(let i=L.pops.length-1;i>=0;i--){const q=L.pops[i],a=(now-q.t)/1000;if(a>1.1){L.pops.splice(i,1);continue}pxBadge(c,240+[0,-22,20][i%3],22-a*14,q.ab,q.b,1)}}
 
 // One line per pair: what the stance does to the level, the player and the market, using only rules this slice implements.
 function relBlurb(a,b,st,hidden){const enemy='GRN',inv=a===enemy?b:b===enemy?a:null,v=x=>x==='GRN'?'GRN enemies':x+' targets';let t;

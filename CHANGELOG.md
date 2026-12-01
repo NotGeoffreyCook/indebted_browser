@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 (branch `hud-damage-card-bar`): damage numbers on tag badges; the card is the credit bar
+- **Tag badges show damage, not letters.** The row of impact-tag badges (CL, SH, EX…) now shows how much damage each tag dealt, in the tag's brand colour and firing order. `-` means the tag dealt no damage itself (Holdover, Accelerant, a Cluster with nothing to split). Over 999 reads as `1.2K`.
+- **Fragments and shards report back.** Fragment damage is split across the tags that made the fragments, in proportion to how many each added (Shrapnel 20 + Cluster 20 → half each). Flechette shards count for Flechette.
+- **The breakdown sits under the target**, so it no longer collides with the running total that floats above it. Badges widen to fit their number and the row spaces itself to the widest badge.
+- Capacitor release, the Dual Feed cancel burst and the Tag Bench preview lane use numbers too. Status triggers (BU, RA, ST, DV) and enemy reaction pops (HS, SL…) keep their letters: they report a state, not damage.
+- **The card is the credit bar.** The old 6 px bar is gone. A card's unused credit is dark with brand-coloured text; used credit fills the card left to right in the brand colour with ink text, with a hard ink edge at the fill line. A dashed line marks where the Valued Customer zone starts; past it the fill turns to stripes that tighten and shift from yellow to pink as the card nears its cap, and the card flashes at the cap. Same treatment on the card in the reader and the cards in the wallet. Owed / limit now reads at full strength.
+
 ## 2026-11-30 (branch `boxy-bros`): the Boxy Bros are the RED boss; one boss per day; win and game over
 Spec: `claude/store_structure_v1` (Store bosses) and the design reference (Target System, Win and lose conditions) in the Production Management project.
 - **The BOXY BROS hold the RED store only.** GLD, BLU and GRN bosses aren't designed yet, so each of those boss rooms has a single **STAND-IN BOSS** (the old Big Box AI with its telegraphed charge, `hp_standin` 1900).
