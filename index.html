@@ -2338,6 +2338,13 @@ addEventListener('blur',()=>{keys.clear();IN.fire=false});
 cv.addEventListener('mousemove',e=>{msx=e.clientX;msy=e.clientY});
 cv.addEventListener('mousedown',e=>{msx=e.clientX;msy=e.clientY;if(paused||G.draft)return;if(e.button===0){IN.fire=true;IN.pressed.add('fire1')}else if(e.button===2)IN.pressed.add(G.wallet?'wA':'chtrig')}); // LMB fires, RMB is the chamber trigger (the WALLET game key while the wallet is up)
 addEventListener('mouseup',e=>{if(e.button===0)IN.fire=false;if(e.button===2&&G&&G.wallet&&!paused)IN.pressed.add('wAUp')});
+/* 2026-12-02: touch and pen hold to fire. Without this a touchscreen only sent emulated mouse events, and it sends mousedown and mouseup together when the finger lifts.
+   So the Charge frame could never build: holding did nothing, and lifting fired a near-zero-charge round straight away. Mouse input stays on the mouse handlers above
+   (pointer events don't report a second button pressed while LMB is held, which RMB-while-charging needs). preventDefault stops the emulated mouse events. */
+cv.style.touchAction='none';
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();msx=e.clientX;msy=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}if(paused||G.draft)return;IN.fire=true;IN.pressed.add('fire1')});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')return;msx=e.clientX;msy=e.clientY});
+for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(e.pointerType==='mouse')return;IN.fire=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 /* ================= GAMEPAD (Backbone and other standard-mapping controllers, 2026-11-25) =================
    A Backbone presents to the browser as a standard (Xbox-layout) gamepad, so this reads the Gamepad API's standard mapping.
