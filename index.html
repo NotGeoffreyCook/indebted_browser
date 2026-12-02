@@ -407,6 +407,7 @@ const CFG_DEF=[
 ['regenRate','Shield regen (HP/s)',20,'I'],
 ['medMult','Medical Bill = ProvWorth x MaxHP x',2,'S'],
 ['Combat & combo'],
+['edSpd','Ed base move speed (px/s) (+20% on 2026-12-02, was 220)',264,'A'],
 ['comboTime','Combo timer (s)',6,'I'],
 ['meleeDmg','HAND OF THE MARKET punch damage',25,'I'],
 ['auraMult','Buff unit: attack-rate multiplier',1.6,'I'],
@@ -645,7 +646,7 @@ function freshCardUps(){return Object.fromEntries(['GLD','RED','BLU','GRN'].map(
 function cp(id){return!!(G&&G.cup&&G.cup[CPERK[id].b].perks.includes(id))}
 function tierPrice(b,tier){return CFG.tierCost*tier*BRAND[b].base}
 /* Gun parts, frames and tags: data from the 3D Gameplay Slice (June tag-system spec). */
-const PXM=49,MAX_SHOTS=90,BEAM_RANGE=150*PXM; // 49 px per metre: walk speed 220 px/s = 4.5 m/s
+const PXM=49,MAX_SHOTS=90,BEAM_RANGE=150*PXM; // 49 px per metre: walk speed 264 px/s (CFG.edSpd) = 5.4 m/s
 const PARTS={
 frame:{GLD:{name:'Pistol',slots:1,desc:'One shot per click. Perfectly accurate. 34 damage flat.'},GRN:{name:'Full-Auto',slots:1,desc:'Hold to fire continuously, with some spread.'},BLU:{name:'Charge',slots:1,desc:'Hold, then release. A full 1 s charge multiplies all tag charges by 5 and deals 100.'},RED:{name:'Pump Double',slots:1,desc:'Two rounds per click, with a pump between shots.'}},
 chamber:{GLD:{name:'Cycle',slots:3,desc:'Uses one of three tags per shot: A, B, C, repeat.'},GRN:{name:'Burst',slots:1,desc:'+1 charge on its tag per 10 rounds fired.'},BLU:{name:'Deep',slots:0,desc:'No tag slot. +2 durability on every projectile.'},RED:{name:'Triple',slots:3,desc:'Applies all three tags to every shot.'}},
@@ -1909,7 +1910,9 @@ function dash(){const p=G.p,c=cardOf('RED');if(!c)return;let bank=false;if(p.das
  let dx=IN.ax,dy=IN.ay;const l=hyp(dx,dy);if(l<.1){dx=p.aimx;dy=p.aimy}else{dx/=l;dy/=l}
  const mx=maxed(c),dist=(80+120*pw)*(cp('afterburner')?1.25:1),dmg=(12+28*pw)*(1+.25*bd),hit=new Set(),x0=p.x,y0=p.y;
  let shoved=null;
- for(let i=0;i<10&&!shoved;i++){const nx=p.x+dx*dist/10,ny=p.y+dy*dist/10,R=p.r+2;
+ // 2026-12-02 fix: sub-steps of 6 px or less. The old 10 fixed steps were up to ~57 px at high power, longer than a wall is thick (30-40 px), so collide() could push Ed out the far side into the next room.
+ const N=Math.max(10,Math.ceil(dist/6));
+ for(let i=0;i<N&&!shoved;i++){const nx=p.x+dx*dist/N,ny=p.y+dy*dist/N,R=p.r+2;
   // ramming a shelf ends the dash there and shoves it (no tunnelling through it at dash speed)
   shoved=G.shelves.find(r=>segRect(p.x,p.y,nx,ny,{x:r.x-R,y:r.y-R,w:r.w+2*R,h:r.h+2*R}))||null;if(shoved){shoveShelf(shoved,dx,dy,pw,mx);collide(p)}else{p.x=nx;p.y=ny;collide(p)}
   for(const e of G.en)if(!e.dead&&!hit.has(e)&&hyp(e.x-p.x,e.y-p.y)<e.r+p.r+8){hit.add(e);knock(e,dx*(mx?900:480),dy*(mx?900:480));damageEnemy(e,dmg,{dx,dy})}}
@@ -2216,7 +2219,7 @@ function step(dt){if(!G||G.over||G.draft)return;G.t+=dt;const p=G.p,P=IN.pressed
  p.meleeCd-=dt;p.dashCd-=dt;p.hopCd-=dt;p.zapCd-=dt;if(p.air>0){p.air-=dt;if(p.air<=0&&!p.slam&&cp('softlanding')){G.fx.push({k:'ring',x:p.x,y:p.y,r0:10,r1:80,t:.25,T:.25,b:'GRN'});for(const e of G.en){const d=hyp(e.x-p.x,e.y-p.y);if(!e.dead&&!e.boss&&d<80){const u=d||1;knock(e,(e.x-p.x)/u*380,(e.y-p.y)/u*380)}}}if(p.air<=0&&p.slam){p.slam=false;G.shake=Math.max(G.shake||0,8);G.fx.push({k:'ring',x:p.x,y:p.y,r0:10,r1:110,t:.35,T:.35,b:'GRN',fill:1});for(const e of G.en){const d=hyp(e.x-p.x,e.y-p.y);if(!e.dead&&!e.boss&&d<110){e.stun=Math.max(e.stun,1.2);const u=d||1;knock(e,(e.x-p.x)/u*520,(e.y-p.y)/u*520);damageEnemy(e,18,{})}}float(p.x,p.y-40,'MAX POWER','#4AFF6B')}}if(p.inv>0)p.inv-=dt;if(p.buff>0)p.buff-=dt;
  // move
  let mvx=IN.ax,mvy=IN.ay;const ml=hyp(mvx,mvy);p.moving=ml>.1;if(ml>1){mvx/=ml;mvy/=ml}
- let sp=220;const gc=cardOf('GLD');
+ let sp=CFG.edSpd;const gc=cardOf('GLD');
  if(p.sprint&&p.moving&&gc&&!G.wallet){if(maxed(gc))for(const e of G.en){if(e.dead||e.boss)continue;const d=hyp(e.x-p.x,e.y-p.y);if(d<e.r+p.r+6){const u=d||1;knock(e,(e.x-p.x)/u*600,(e.y-p.y)/u*600);if(!e.dozeT||e.dozeT<G.t){damageEnemy(e,10,{});e.dozeT=G.t+.5}}}sp*=1.15+.35*power(gc);p.stepT-=dt;if(p.stepT<=0){p.stepT=.4;p.stepN=(p.stepN||0)+1;if(!cp('stride')||p.stepN%2===0)abilityCharge(G.cards[p.sel],G.mk.GLD.w*CFG.abilityK)}}
  if(p.glowT>0){p.glowT-=dt;if(!p.sprint)sp*=1.2}if(p.adrT>0){p.adrT-=dt;sp*=1+.1*p.adrN}
  {const rv=hyp(p.rx||0,p.ry||0),grip=1/(1+rv/CFG.recoilGrip);p.x+=(mvx*sp*grip+(p.rx||0))*dt;p.y+=(mvy*sp*grip+(p.ry||0))*dt;const k=Math.exp(-CFG.recoilDecay*dt);p.rx=(p.rx||0)*k;p.ry=(p.ry||0)*k}collide(p,p.air>0);
@@ -2551,7 +2554,14 @@ function render(){const p=G.p,vw=VW/SC,vh=VH/SC;
  // pickup radius
  cx.strokeStyle='rgba(43,170,74,.45)';cx.lineWidth=2;cx.setLineDash([5,7]);cx.beginPath();cx.arc(p.x,p.y,pickupRadius(),0,7);cx.stroke();cx.setLineDash([]);
  // player (ED: default smiley mask)
- const gs=G.gs;if(gs.charge>0){cx.strokeStyle=gs.charge>=1?'#ff2fb0':BRAND.BLU.col;cx.lineWidth=4;cx.beginPath();cx.arc(p.x,p.y,p.r+8,-Math.PI/2,-Math.PI/2+gs.charge*Math.PI*2);cx.stroke()}
+ // BLU Charge frame meter (2026-12-02): dark track + BLU fill clockwise from 12 o'clock, % above Ed; full = magenta pulse and x5.
+ // Shows while the trigger is held; a dashed track means it's held but the gun is still cycling (charge starts when it's ready).
+ const gs=G.gs;if(G.gun.frame==='BLU'&&!G.wallet&&(gs.charge>0||IN.fire)){const c=gs.charge,full=c>=1,R=p.r+16,pu=full?.5+.5*Math.sin(G.t*14):0;
+  cx.lineWidth=7;cx.strokeStyle='rgba(13,13,13,.55)';if(c<=0)cx.setLineDash([4,5]);cx.beginPath();cx.arc(p.x,p.y,R,0,7);cx.stroke();cx.setLineDash([]);
+  if(c>0){cx.lineCap='round';cx.lineWidth=5+pu*2;cx.strokeStyle=full?'#ff2fb0':BRAND.BLU.col;cx.beginPath();cx.arc(p.x,p.y,R,-Math.PI/2,-Math.PI/2+c*Math.PI*2);cx.stroke();cx.lineCap='butt';
+   for(let k=1;k<4;k++){const a=-Math.PI/2+k*Math.PI/2;cx.strokeStyle='#0d0d0d';cx.lineWidth=2;cx.beginPath();cx.moveTo(p.x+Math.cos(a)*(R-5),p.y+Math.sin(a)*(R-5));cx.lineTo(p.x+Math.cos(a)*(R+5),p.y+Math.sin(a)*(R+5));cx.stroke()}}
+  const txt=c<=0?'CYCLING':full?'100% · x5':Math.floor(c*100)+'%';cx.font='700 12px "Space Mono",monospace';const tw=cx.measureText(txt).width,ty=p.y-R-14;
+  cx.fillStyle='#0d0d0d';cx.fillRect(p.x-tw/2-5,ty-10,tw+10,17);cx.fillStyle=full?'#ff2fb0':c>0?'#7fc0ff':'#999';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,p.x,ty-1);cx.textAlign='left';cx.textBaseline='alphabetic'}
  const lift=p.air>0?Math.sin(Math.PI*(1-p.air/p.airT))*14:0;
  if(lift>0){cx.fillStyle='rgba(13,13,13,.25)';cx.beginPath();cx.ellipse(p.x,p.y+4,p.r,p.r*.6,0,0,7);cx.fill();cx.save();cx.translate(0,-lift)}
  if(!(p.inv>0&&Math.floor(G.t*16)%2)){if(!lift){cx.fillStyle=ART.shadow;cx.beginPath();cx.arc(p.x+5,p.y+5,p.r,0,7);cx.fill()}drawLegs(p,lift);if(!tutLock('gun')){cx.strokeStyle='#0d0d0d';cx.lineWidth=7;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+p.aimx*24,p.y+p.aimy*24);cx.stroke();cx.strokeStyle=BRAND[p.ammo].col;cx.lineWidth=3;cx.stroke()}
