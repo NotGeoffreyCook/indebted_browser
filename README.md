@@ -43,6 +43,7 @@ Newest first.
 |---|---|
 | `docs/design/design-reference-v2.md` | **Design Reference**: glossary, macro loop, day generation, relationship web, market math, economy, loans, Fence & Hoard, brand headlines. Single source for market states. |
 | `docs/design/ai-director-design-doc.md` | AI Director v0.2: decision loop, approaches and escalation, budget, pay-to-pass, segment modification |
+| `docs/specs/weapon-jobs-spec.md` | Weapon Jobs: frame audit, one damage value per round, a job per build, two slots with free swap, variety combo, the Jobs Range test room |
 | `docs/specs/market-spec.md` | Market Spec: tested tick order, nudges, thresholds, shares and simulation results |
 | `docs/specs/melee-spec.md` | Melee Spec: HAND OF THE MARKET neighbor kickback and the four brand strikes |
 | `docs/specs/credit-card-spec.md` | Credit Card Spec: card power, abilities, payment-failure ladder, BLU HUD unlocks |

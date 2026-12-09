@@ -77,6 +77,7 @@ Ordered by what is needed to close the core gameplay loop first. Items marked PR
 | **TODO** | **Enemy reaction layer** | Weighted reaction table per enemy (archetype base + brand bias), 2s per-enemy cooldown, enemy-only whiz sphere on projectiles for near-misses, EQS for out-of-sight and flank points, max 3 simultaneous repositioners. RED and GRN biases first. See Enemy Reactions. |
 | **TODO** | **Settlement (Walk Home)** | Loan auto-repaid from cash, shortfall = run over, then performance bonus payout. Stolen loot sold here. No combat after leaving the store. |
 | **TODO** | **Fence & Hoard** | Steal / smash choice on breakables, loot bag, Walk Home sale screen, apartment hoard with stretching wall, 3-day decay. See Fence & Hoard. |
+| **PROTOTYPE** | **Weapon jobs** | One damage value per round for every frame, a job per build with job edges, two weapon slots with free swap, variety combo bonus. Trial in the browser Jobs Range (branch weapon-jobs); off in normal runs until Tuning jobRules = 1. See Weapon Jobs. |
 | **TODO** | **Easter egg shrine rooms** | Two rooms under GLD. The Reliquary (games) and The Sanctuary (people). GLD diagonal geometry throughout. Reliquary: high ceiling, central altar, 9 game pedestals. Sanctuary: chapel scale, no brand glyph on back wall, 13 personal shrines. |
 
 **MACRO LOOP  //  ONE DAY = ONE RUN**
@@ -567,6 +568,21 @@ Cost per engagement now rises with Worth (~$7 near floor to ~$14 at ceiling) whi
 The trade is speed versus cost, and healing prices the exposure: a cheap brand saves on ammo but loses time and HP, and a cheap provider heals slowly.
 
 Dynamic damage means combo multiplier compounds both economy and combat effectiveness simultaneously.
+
+**WEAPON JOBS  //  2026-12-09**
+
+Each build gets a clear job, not a damage tier. The frame (plus its chamber trigger) decides the job; Worth decides the economics. Worth never changes which job a gun does. Full spec, audit and issues: docs/specs/weapon-jobs-spec.md (project doc claude/weapon_jobs_v1.md).
+
+One round = one damage value: RoundDamage = 55 x Worth^0.7 for every frame (browser value). Frames differ only in delivery: rate, spread, rounds per pull, charge. GRN Full-Auto fires every 0.14 s. A full BLU charge bills 3 rounds into one bolt.
+
+| **BUILD** | **JOB** | **ANSWERS** | **JOB EDGE** |
+| --- | --- | --- | --- |
+| **GLD Cycle (Pistol)** | Precision | Stalling tank, buff unit | No spread; drum switches ammo brand to exploit stances |
+| **RED Pump** | Crowd control | Rushers, Temp hordes, GLD pushers | Pellets stagger 0.15 s, knockback x1.5 |
+| **GRN Full-Auto** | Suppression | Hordes, GRN scatter-and-flank | Near-miss whiz sphere x1.5 |
+| **BLU Charge** | Range & picks | Ranged units, dropshipper, BLU converge | Full-charge bolt +1 pierce |
+
+Two weapon slots, swapped instantly and free (X / mouse wheel / LB when two guns are carried). In a mixed build the job follows the frame. A kill with a different job than the last kill adds +1.5 s to the combo timer. Each store's combat rooms should mix enemy problems so no single job clears them all.
 
 **PLAYER ECONOMY  //  FOUR LAYERS**
 

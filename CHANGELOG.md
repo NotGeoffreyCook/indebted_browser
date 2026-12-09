@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-09 (branch `weapon-jobs`): weapon jobs rules and the Jobs Range test room
+Spec: `docs/specs/weapon-jobs-spec.md` (project doc `claude/weapon_jobs_v1`). Lesson from Devil May Cry: each weapon gets a clear job, not a damage tier.
+- **Audit (old rules, Worth 0.50, matching builds, no tags):** damage per $ was GLD 6.8, RED 4.0, BLU 20.0, GRN 4.0. GLD and BLU ignored Worth for damage; RED and GRN scaled linearly (the doc says Worth^0.7).
+- **One round = one damage value** under the new rules: `roundDmg` (55) x Worth^`dmgExp` (0.7) for every frame. GRN Full-Auto fires every `grnRate` (0.14 s, was 0.085). A full BLU charge bills `chargeRounds` (3) rounds into one bolt; an early release bills 1 round at 0.5-1.5x. Result: 6.8 damage per $ for every build at Worth 0.50.
+- **Job edges:** RED Pump pellets stagger `pumpStun` (0.15 s) and knock back x`pumpKb` (1.5); GRN Full-Auto rounds get a x`grnWhiz` (1.5) near-miss sphere; the BLU full-charge bolt gets +`boltPierce` (1).
+- **Variety combo:** a kill with a different job (frame, or melee) than the last kill adds `varietyT` (1.5 s) to the combo timer and pops SWITCH-UP.
+- **Second weapon slot:** two guns, swapped instantly and free with **X**, the **mouse wheel** or **LB** (LB stays next card when you carry one gun; the D-pad still picks cards). Each gun keeps its own cooldown, chamber and tags; a held Charge is lost on swap. Only the Jobs Range hands out a second gun so far.
+- **Jobs Range** (new morning-paper button): a sandbox room with the market frozen at 0.50 (MARKET pad toggles it live), no Director, no APR, free deaths, $5,000 cash and $100k card limits. Slot A is your gun, slot B a matching build with another job. A rack swaps the gun in hand for any full brand build. Pads call RUSH, HORDE, PRIORITY, RANGE and MIXED encounters, CLEAR the room, toggle the MARKET and RESET STATS. A HUD card shows both slots, swaps, switch-ups, combo and a per-job table of spend, damage, damage per $ and kills. Nothing is saved.
+- New Tuning section **Weapon jobs (trial)**: `jobRules` (0 = off in normal runs; the range always uses the rules), `roundDmg`, `dmgExp`, `grnRate`, `chargeRounds`, `boltPierce`, `pumpStun`, `pumpKb`, `grnWhiz`, `varietyT`.
+
 ## 2026-12-01 (branch `early-room-counts`): fewer enemies in combat rooms 1 and 2
 - **Combat room 1 runs at 25% of its current head count; combat room 2 at 50%.** Applies in every wing, on top of the global `enemyScale`. Covers the scripted waves, the Temp pack that rides with each wave, the Director's reinforcement cap and bulk orders while you're in the room, and the extra units the Director pre-loads into those rooms.
 - Two new Tuning entries: `room1Scale` (.25) and `room2Scale` (.5). Every count still rounds to at least 1, so room 1's waves are now a single scripted enemy plus about 2 Temps, and the Director's bulk orders (minimum 3 Temps) don't fire there.
