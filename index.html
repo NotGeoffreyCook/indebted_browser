@@ -290,6 +290,17 @@ kbd{border:2px solid var(--ink);background:#fff;color:var(--ink);padding:0 4px;f
  #sd{padding:3px 10px;font-size:12px}
 }
 /* ===== ORIENTATION (tutorial, 2026-11-28): objective card top-left; HUD pieces appear as their room unlocks them ===== */
+/* Press-any-button gate (2026-12-11): first screen on load. Unlocks audio on a click/tap/key and shows whether a controller is seen. */
+#gate{position:fixed;inset:0;z-index:90;background:var(--ink);display:flex;align-items:center;justify-content:center;padding:22px;cursor:pointer}
+#gate .in{width:min(560px,100%);padding:22px 24px;text-align:center}
+#gate h1{font-size:46px;line-height:.92}
+#gate .kick{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;opacity:.7;margin-bottom:8px}
+#gate .press{font:900 22px 'Archivo Black',sans-serif;margin:18px 0 6px;animation:gblink 1.1s steps(2) infinite}
+@keyframes gblink{50%{opacity:.25}}
+#gate .pad{margin:14px 0 0;padding:8px 10px;border:3px solid var(--ink);font-weight:700;background:#fffdf6}
+#gate .pad.on{background:var(--grn)}
+#gate .hint{font-size:11px;opacity:.7;margin:10px 0 0;line-height:1.45}
+#sndnote{position:fixed;right:10px;bottom:10px;z-index:80;padding:6px 10px;font-size:11px;font-weight:700;display:none}
 #tut{left:8px;top:8px;width:350px;padding:8px 10px;display:none;font-size:12px;line-height:1.45}
 #tut .tk1{font:700 10px 'Space Mono',monospace;letter-spacing:.08em;opacity:.7}#tut h3{font-size:20px;margin:2px 0 4px}#tut p{margin:0 0 6px}
 #tut ul{list-style:none;margin:0;padding:0}#tut li{margin:3px 0}#tut li.ok{opacity:.5}#tut li.opt:not(.ok){opacity:.8}#tut li small{opacity:.7}
@@ -317,6 +328,11 @@ body.tut-nogun #bm{display:none!important}body.tut-nocard #cslot{visibility:hidd
 <div id="inv" class="hud box"></div>
 <div id="bfile" class="hud box"></div><div id="bossbar" class="hud box"></div>
 <div id="screen"></div>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gth"><div class="in box"><div class="kick">BRAND WINGS · BROWSER BUILD</div><h1 id="gth">InDebtEd</h1>
+<div class="press">PRESS ANY BUTTON</div><div style="font-size:11px;opacity:.7">or click, tap, or press a key</div>
+<div class="pad" id="gpad">NO CONTROLLER YET · press a button on it so the browser can see it</div>
+<p class="hint">Steam Deck: open the browser from Steam (Gaming Mode, or Add to Steam) so the built-in controls act as a controller.</p></div></div>
+<div id="sndnote" class="box">Tap the screen or press a key to turn on sound</div>
 <script>
 'use strict';
 const HEADLESS=typeof window==='undefined';
@@ -2407,7 +2423,29 @@ function musStep(dt){if(!MUS.AC||!MUS.unlocked)return;
   t.v=t.v<tgt?Math.min(tgt,t.v+r):Math.max(tgt,t.v-r);t.g.gain.value=t.v*t.v;
   if(t.v>0&&t.el.paused)t.el.play().catch(()=>{});else if(t.v<=0&&!t.el.paused)t.el.pause()}}
 
-function frame(ts){requestAnimationFrame(frame);const now=ts/1000,dt=Math.min(1/30,now-(frame.l||now));frame.l=now;padPoll();tipPump();musStep(dt);
+/* ================= GATE =================
+   First screen on load: PRESS ANY BUTTON. A click, tap or key unlocks audio (browsers need that gesture). A controller
+   press also gets through, but browsers don't count it as a gesture, so music waits for the first tap or key and a corner
+   note says so. While the gate is up, game input is swallowed so the press doesn't also hit the morning paper. */
+const GATE={open:false};
+function gatePadName(g){return(g.id||'Controller').replace(/\s*\(.*?\)\s*/g,' ').trim().slice(0,48)||'Controller'}
+function gateShowPad(){const g=padGet(),b=el('gpad');if(!b)return;const on=!!g;b.classList.toggle('on',on);
+ b.textContent=on?'CONTROLLER DETECTED · '+gatePadName(g).toUpperCase():'NO CONTROLLER YET · press a button on it so the browser can see it'}
+function gateClose(byPad){if(!GATE.open)return;GATE.open=false;el('gate').style.display='none';
+ const g=padGet();if(g)GP.prev=g.buttons.map(b=>!!b&&(b.pressed||b.value>.45)); // the held button doesn't also press the next screen
+ if(byPad){GP.on=true;GP.id=g&&g.id;document.body.classList.add('pad');try{musUnlock()}catch(e){}
+  setTimeout(()=>{if(!MUS.AC||MUS.AC.state!=='running')el('sndnote').style.display='block'},400)}
+ else musUnlock()}
+function gateInit(){if(HEADLESS)return;GATE.open=true;el('gate').style.display='flex';gateShowPad();
+ const k=e=>{if(!GATE.open)return;e.preventDefault();e.stopImmediatePropagation();gateClose(false)};
+ addEventListener('keydown',k,{capture:true});el('gate').addEventListener('pointerdown',k);
+ addEventListener('gamepadconnected',gateShowPad);addEventListener('gamepaddisconnected',gateShowPad);
+ const hideNote=()=>{if(MUS.AC&&MUS.AC.state==='running')el('sndnote').style.display='none';else setTimeout(()=>{if(MUS.AC&&MUS.AC.state==='running')el('sndnote').style.display='none'},200)};
+ for(const ev of['keydown','pointerdown','touchstart'])addEventListener(ev,hideNote,{passive:true})}
+function gatePoll(){const g=padGet();gateShowPad();if(!g)return;
+ const any=g.buttons.some((b,i)=>i<16&&b&&(b.pressed||b.value>.45));if(any)gateClose(true)}
+
+function frame(ts){requestAnimationFrame(frame);const now=ts/1000,dt=Math.min(1/30,now-(frame.l||now));frame.l=now;if(GATE.open)gatePoll();else padPoll();tipPump();musStep(dt);
  if(G&&!paused&&!G.over){IN.ax=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);IN.ay=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);
   if(GP.on&&GP.L&&GP.L[2]>0&&!IN.ax&&!IN.ay){IN.ax=GP.L[0];IN.ay=GP.L[1]}
   if(GP.on){IN.mx=G.p.x+GP.ax*180;IN.my=G.p.y+GP.ay*180}else{IN.mx=msx/SC+camX;IN.my=msy/SC+camY}let sd=dt;if(G.hitstop>0){G.hitstop-=dt;sd=dt*.12}step(sd)}
@@ -3348,6 +3386,7 @@ onGunChange=()=>{opts.gun=cloneGun(G.gun);saveGun()};
 onBench=()=>{paused=true;IN.fire=false;BN.run=true;opts.gun=G.gun;openBench(()=>{BN.run=false;opts.gun=cloneGun(G.gun);saveGun();resume()})};
 window.__game={get G(){return G},IN,CFG,step,draftPick,draftReroll,draftBanish,toggleWallet,opts,spawn,damageEnemy,cam:()=>[camX,camY,SC]};
 newRun(opts);showStart();
+gateInit();
 }
 if(HEADLESS)module.exports={tutSkip,tutChecks,TUT_DEF,tp_,doorOf,newRun,step,IN,CFG,bfs,flowDir,los,get G(){return G},startBoss,bossUpgrade,zeroHP,enrage,react,perimAt,bossName,ET,payZone,hubZone,rideZone,shopNear,benchNear,buyTag,resetStore,bossFile,tagShopPrice,WSEQ,exitDoorI,BOSS_DOOR,uOf,onRoom,gateFee,hubFee,rebuildSolids,kill,use,damageEnemy,roomOf,ROOMS,RIDX,WORDER,CPS,CP_OF,doorOf,wp,STEP,BRAND,BR,PERKS,draftPick,draftReroll,draftBanish,xpNeed,rerollPrice,pickupRadius,PARTS,TAGS,FRAME_CFG,GUN_DEFAULT,cloneGun,WGAMES,toggleWallet,capacity,loadedTags,loadedWidth,buildRound,previewRound,activeSeq,migrateGun,planRound,addStacks,TAGS,zap,bar,capOwe,inZone,power,charge,abilityCharge,fireEvent,spawn,flankSpot,lookedAt};
 </script>

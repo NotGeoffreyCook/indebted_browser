@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 (branch `press-start-gate`): press-any-button start screen
+- **New first screen on load: PRESS ANY BUTTON** (or click, tap, or press a key). It sits over the morning paper and gets out of the way on the first input.
+- **Sound unlocks here.** Browsers block audio until a click, tap or key, so that press now starts the music. A controller press gets you through too, but browsers don't count it for audio. If the music is still blocked after a controller press, a corner note asks for a tap or key and goes away once sound is on.
+- **Controller check.** The screen shows *NO CONTROLLER YET* or *CONTROLLER DETECTED · name* and updates live. Browsers only report a pad after one of its buttons is pressed, so the screen says that too.
+- **Steam Deck hint:** open the browser through Steam (Gaming Mode, or Add to Steam) so the Deck's built-in controls act as a controller and don't fall back to mouse and keyboard.
+- The press that clears the gate is swallowed: it doesn't also hit the morning paper's main button.
+
 ## 2026-12-01 (branch `early-room-counts`): fewer enemies in combat rooms 1 and 2
 - **Combat room 1 runs at 25% of its current head count; combat room 2 at 50%.** Applies in every wing, on top of the global `enemyScale`. Covers the scripted waves, the Temp pack that rides with each wave, the Director's reinforcement cap and bulk orders while you're in the room, and the extra units the Director pre-loads into those rooms.
 - Two new Tuning entries: `room1Scale` (.25) and `room2Scale` (.5). Every count still rounds to at least 1, so room 1's waves are now a single scripted enemy plus about 2 Temps, and the Director's bulk orders (minimum 3 Temps) don't fire there.
